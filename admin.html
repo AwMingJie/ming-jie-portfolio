@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Portfolio admin</title>
+  <link rel="icon" href="./assets/logo.svg">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./store.js"></script>
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M15 5l4 4M4 20l1-5L16.5 3.5a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19z"/></symbol>
+    <symbol id="i-delete" viewBox="0 0 24 24"><path d="M3 6h18M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="M4 20l6-6 2 2 4-5 5 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></symbol>
+  </svg>
+
+  <header class="bar">
+    <div class="wrap">
+      <div class="brand"><img src="./assets/logo.svg" width="38" height="38" alt="">Portfolio <span>Admin</span></div>
+      <nav aria-label="Admin">
+        <a class="text-link" href="./index.html" target="_blank" rel="noopener">View site <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+        <button type="button" id="logout" hidden>Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="gate">
+      <div class="auth-card">
+        <h1>Manage your portfolio</h1>
+        <noscript>Enable JavaScript to manage your portfolio.</noscript>
+        <div id="github-intro" hidden>
+          <p>Edit a copy in this tab. Download the site, then sign in on GitHub to publish your changes. Only repository writers can update the live site.</p>
+          <button type="button" id="copy" class="btn primary">Edit a temporary copy</button>
+        </div>
+        <div id="local-access" hidden>
+          <p>Edit a local copy, then download the public site as a ZIP.</p>
+          <button type="button" id="local" class="btn primary">Edit local preview</button>
+        </div>
+        
+        <p class="error" id="gate-error" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section id="dashboard" aria-label="Manage portfolio" hidden>
+      <div class="connection">
+        <p id="environment"></p>
+        <button type="button" class="text-link" id="download" hidden>Download site <svg aria-hidden="true"><use href="#i-down"/></svg></button>
+        <a id="publish-link" class="text-link" target="_blank" rel="noopener noreferrer" hidden>Open GitHub ↗</a>
+      </div>
+      <div class="profile">
+        <img id="portrait" alt="">
+        <div>
+          <h1 id="display-name"></h1>
+          <p id="headline"></p>
+        </div>
+        <button class="btn" id="edit-profile"><svg aria-hidden="true"><use href="#i-edit"/></svg>Edit profile</button>
+      </div>
+      <div class="work-heading">
+        <div>
+          <h2>Work and highlights</h2>
+          <p id="counts"></p>
+        </div>
+        <button class="btn primary" id="new-entry"><svg aria-hidden="true"><use href="#i-plus"/></svg>Add entry</button>
+      </div>
+      <div class="filters">
+        <label class="search">
+          <svg aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="search" placeholder="Search entries" aria-label="Search entries by title, category or tag">
+        </label>
+        <select id="filter" aria-label="Filter entries by visibility">
+          <option value="all">All entries</option>
+          <option value="published">Published</option>
+          <option value="hidden">Hidden</option>
+        </select>
+      </div>
+      <p class="error" id="dashboard-error" role="alert" hidden></p>
+      <p id="list-tip" class="helper">Use the arrows to reorder entries. Hidden entries stay in this browser. Previously published content may remain in Git history.</p>
+      <ol id="entries" aria-label="Portfolio entries"></ol>
+      <div id="empty" hidden>
+        <h3 id="empty-heading"></h3>
+        <p id="empty-message"></p>
+        <button class="text-link" id="clear-search">Clear filters</button>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+
+  <template id="entry-row">
+    <li class="row">
+      <div class="thumbnail">
+        <img loading="lazy" alt="" hidden>
+        <svg aria-hidden="true"><use href="#i-image"/></svg>
+      </div>
+      <div class="row-copy">
+        <h3></h3>
+        <p></p>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="visibility" role="switch" data-action="visibility">
+          <span aria-hidden="true"></span><span class="state"></span>
+        </button>
+        <button class="icon-btn" data-action="up"><svg aria-hidden="true"><use href="#i-up"/></svg></button>
+        <button class="icon-btn" data-action="down"><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+        <button class="icon-btn" data-action="edit"><svg aria-hidden="true"><use href="#i-edit"/></svg></button>
+        <button class="icon-btn danger" data-action="delete"><svg aria-hidden="true"><use href="#i-delete"/></svg></button>
+      </div>
+    </li>
+  </template>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <header class="editor-head">
+        <h2 id="editor-title"></h2>
+        <button class="icon-btn" type="button" id="close" aria-label="Close editor"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="editor-scroll">
+        <fieldset id="profile-fields" hidden disabled>
+          <div class="pair">
+            <label>Full name *
+              <input name="name" maxlength="100" required>
+            </label>
+            <label>Location
+              <input name="location" maxlength="150" placeholder="Singapore">
+            </label>
+          </div>
+          <label>Headline
+            <input name="headline" maxlength="160" placeholder="Computer science student">
+          </label>
+          <label>Availability
+            <input name="availability" maxlength="100" placeholder="Open to internships">
+          </label>
+          <label>Introduction
+            <textarea name="bio" rows="3" maxlength="500" placeholder="A short introduction for the top of your page"></textarea>
+          </label>
+          <label>Name to use in the greeting
+            <input name="preferredName" maxlength="50" placeholder="Given name">
+          </label>
+          <label>About me
+            <textarea name="about" rows="5" maxlength="5000"></textarea>
+          </label>
+          <label>Education for your résumé
+            <textarea name="education" rows="4" maxlength="1200"></textarea>
+          </label>
+          <label>Skills
+            <textarea name="skills" rows="2" maxlength="600" placeholder="Separate skills with commas"></textarea>
+          </label>
+          <label>Additional résumé skills
+            <textarea name="foundations" rows="5" maxlength="1800" placeholder="Add context on a separate line for each area"></textarea>
+          </label>
+        </fieldset>
+        <fieldset id="entry-fields" hidden disabled>
+          <label>Title *
+            <input name="title" maxlength="160" placeholder="Project name, event, role or award" required>
+          </label>
+          <div class="pair">
+            <label>Category *
+              <select name="category" required>
+                <optgroup label="My work"><option>Project</option><option>Hackathon</option><option>Internship</option></optgroup>
+                <optgroup label="Highlights"><option>Event</option><option>Award</option><option>Training</option><option>Community</option><option>Employment</option></optgroup>
+              </select>
+            </label>
+            <label>Date or period
+              <input name="date" maxlength="100" placeholder="May – Aug 2026">
+            </label>
+          </div>
+          <label>Summary
+            <textarea name="summary" rows="2" maxlength="500" placeholder="What did you build or achieve?"></textarea>
+          </label>
+        </fieldset>
+        <section class="photos">
+          <h3 id="photo-label"></h3>
+          <div id="gallery"></div>
+          <button type="button" class="drop" id="upload">
+            <svg aria-hidden="true"><use href="#i-upload"/></svg>
+            <span id="upload-label"></span>
+          </button>
+          <input type="file" id="picker" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <p class="helper" id="photo-info"></p>
+          <p class="helper">JPEG, PNG, WebP or GIF up to 8 MB and 40 MP each. Animated images use the first frame.</p>
+          <button type="button" id="restore" class="text-link" hidden>Restore original illustration</button>
+        </section>
+        <fieldset id="profile-links" hidden disabled>
+          <h3>Contact &amp; links</h3>
+          <p class="helper">Only add contact details you want to make public. Leave a field blank to hide it.</p>
+          <label>Email
+            <input name="email" type="email" maxlength="254" placeholder="you@example.com">
+          </label>
+          <label>GitHub
+            <input name="github" data-link inputmode="url" maxlength="2048" placeholder="https://github.com/your-username">
+          </label>
+          <label>LinkedIn
+            <input name="linkedin" data-link inputmode="url" maxlength="2048" placeholder="https://www.linkedin.com/in/your-profile">
+          </label>
+          <label>Resume
+            <select id="resume-mode">
+              <option value="auto">Generate from my published work</option>
+              <option value="custom">Use a custom link</option>
+              <option value="off">Hide resume</option>
+            </select>
+          </label>
+          <label id="resume-custom" hidden>Resume link *
+            <input name="resume" data-link inputmode="url" maxlength="2048" placeholder="https://…" required disabled>
+          </label>
+        </fieldset>
+        <fieldset id="entry-details" hidden disabled>
+          <label>Details
+            <textarea name="description" maxlength="10000" rows="5" placeholder="Your contribution, challenges and results"></textarea>
+          </label>
+          <details id="story-fields">
+            <summary>Project slideshow</summary>
+            <p class="helper">For projects, internships and hackathons, separate paragraphs in Details with a blank line. Each paragraph gets a slide. Images follow their gallery order.</p>
+            <label>Slide headings
+              <textarea name="slideTitles" maxlength="1200" rows="3" placeholder="One heading per line"></textarea>
+            </label>
+            <label>Process diagram on slide 2
+              <input name="process" maxlength="180" placeholder="Collect, Review, Report">
+            </label>
+            <label>Checklist on slide 3
+              <input name="checks" maxlength="210" placeholder="First check, Second check, Final check">
+              <span class="helper">Separate items with commas. An uploaded image takes priority over a diagram or checklist.</span>
+            </label>
+            <label>Closing thought
+              <textarea name="takeaway" maxlength="400" rows="3" placeholder="What did you learn?"></textarea>
+            </label>
+            <label>Additional public notes
+              <textarea name="notes" maxlength="5000" rows="5" placeholder="Context or technical details that appear below the slideshow"></textarea>
+            </label>
+          </details>
+          <label>Tags
+            <input name="tags" maxlength="1100" placeholder="Python, design, teamwork">
+            <span class="helper">Separate up to 20 tags with commas.</span>
+          </label>
+          <label>Project or event link
+            <input name="link" data-link inputmode="url" maxlength="2048" placeholder="https://…">
+          </label>
+          <label>Code repository
+            <input name="repo" data-link inputmode="url" maxlength="2048" placeholder="https://github.com/…">
+          </label>
+        </fieldset>
+      </div>
+      <footer>
+        <p class="error" id="editor-error" role="alert" hidden></p>
+        <div class="editor-actions">
+          <label class="check" id="publish-control" title="Only published entries are included in the site"><input name="published" type="checkbox">Published</label>
+          <button class="btn" type="button" id="cancel">Cancel</button>
+          <button class="btn primary" type="submit" id="save">Save changes</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-message"></p>
+    <form method="dialog" class="editor-actions">
+      <button class="btn" value="cancel" autofocus>Cancel</button>
+      <button class="btn destructive" value="confirm" id="confirm-action"></button>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="I study cybersecurity at Ngee Ann Polytechnic in Singapore. I build cloud systems and run a home lab where I test what my security tools can actually spot.">
+    <title>Aw Ming Jie — Portfolio</title>
+    <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./base.css">
+    <link rel="stylesheet" href="./visitor.css">
+    <link rel="stylesheet" href="./story.css">
+    <script type="module" src="./visitor.js"></script>
+  </head>
+  <body id="top">
+    <svg width="0" height="0" aria-hidden="true" focusable="false" hidden>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M5 5h14v14"/>
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path stroke="none" fill="currentColor" d="M12 .7A11.6 11.6 0 0 0 8.3 23.3c.6.1.8-.2.8-.6v-2.2c-3.2.7-3.9-1.3-3.9-1.3-.5-1.4-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11.2 11.2 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.3.8 1 .8 2.1v3.2c0 .4.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/>
+      </symbol>
+      <symbol id="linkedin" viewBox="0 0 24 24">
+        <path stroke="none" fill="currentColor" fill-rule="evenodd" d="M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm1.4 8.2h3.2v10.4H4.4V9.2ZM6 4a1.9 1.9 0 1 0 .01 3.8A1.9 1.9 0 0 0 6 4Zm3.8 5.2h3.1v1.4h.1a3.4 3.4 0 0 1 3.1-1.7c3.3 0 3.9 2.1 3.9 4.9v5.8h-3.2v-5.1c0-1.2 0-2.8-1.7-2.8s-2.1 1.3-2.1 2.7v5.2H9.8V9.2Z"/>
+      </symbol>
+      <symbol id="mail" viewBox="0 0 24 24">
+        <rect x="1.75" y="4" width="20.5" height="16" rx="2.8"/>
+        <path d="m2.5 6 8 6a2.5 2.5 0 0 0 3 0l8-6"/>
+      </symbol>
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 5.9-8 12-8 12S4 15.9 4 10a8 8 0 1 1 16 0Z"/>
+        <circle cx="12" cy="10" r="2.8"/>
+      </symbol>
+      <symbol id="menu" viewBox="0 0 24 24">
+        <path d="M3 6h18M3 12h18M3 18h18"/>
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M19 5 5 19"/>
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4 20 12 7 20Z"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+      <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="work-icon" viewBox="0 0 24 24">
+        <path d="M3 7V5a2 2 0 0 1 2-2h4l3 4h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7h9"/>
+      </symbol>
+    </svg>
+    <header class="site-header shell">
+      <a class="brand" href="#top">
+        <img src="./assets/logo.svg" width="42" height="42" alt="">
+        <span>Portfolio</span>
+      </a>
+      <nav class="site-nav" id="main-nav" aria-label="Main navigation">
+        <a href="#work">Work</a>
+        <a href="#highlights" hidden>Highlights</a>
+        <a href="#about" hidden>About</a>
+        <a href="#contact" hidden>Contact</a>
+      </nav>
+      <a class="resume-link" target="_blank" rel="noopener noreferrer" hidden>Resume</a>
+      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav"></button>
+    </header>
+
+    <main>
+      <section class="hero shell" aria-labelledby="greeting" hidden>
+        <div class="hero-copy">
+          <p class="availability"></p>
+          <h1 id="greeting">Hey, I’m <span class="hero-name"></span>.</h1>
+          <p class="bio"></p>
+          <div class="socials"></div>
+        </div>
+        <img class="hero-art" fetchpriority="high" alt="">
+      </section>
+
+      <section class="work shell" id="work" aria-labelledby="work-title">
+        <div class="work-heading">
+          <h2 id="work-title">My work</h2>
+          <div class="filters" role="group" aria-label="Filter work" hidden></div>
+        </div>
+        <div class="work-grid" aria-live="polite" aria-busy="true"></div>
+        <div class="empty-state" role="status">
+          <p>Loading portfolio…</p>
+          <button type="button" hidden>Try again</button>
+        </div>
+        <noscript>Please turn on JavaScript to browse this portfolio.</noscript>
+      </section>
+
+      <section class="work shell" id="highlights" aria-labelledby="highlights-title" hidden>
+        <div class="work-heading">
+          <h2 id="highlights-title">Highlights</h2>
+          <div class="filters" role="group" aria-label="Filter highlights" hidden></div>
+        </div>
+        <div class="highlight-list" aria-live="polite"></div>
+      </section>
+
+      <section class="about shell" id="about" aria-labelledby="about-title" hidden>
+        <h2 class="section-title" id="about-title">About me</h2>
+        <div class="section-content">
+          <h3></h3>
+          <p class="about-copy"></p>
+          <ul class="tags skills" aria-label="Skills"></ul>
+          <p class="location"></p>
+        </div>
+      </section>
+      <section class="contact shell" id="contact" aria-labelledby="contact-title" hidden>
+        <h2 class="section-title" id="contact-title">Get in touch</h2>
+        <div class="section-content">
+          <a class="email-link"></a>
+          <div class="socials"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="shell site-footer">
+      <span></span>
+      <a class="admin-link" href="./admin.html">Admin</a>
+    </footer>
+    <dialog class="detail" aria-labelledby="detail-title">
+      <div class="detail-body">
+        <div class="reader-bar">
+          <span class="reader-label"></span>
+          <button type="button" class="close-detail" aria-label="Close details" autofocus></button>
+          <progress aria-label="Reading progress" max="1" value="0"></progress>
+        </div>
+        <div class="gallery" aria-label="Images" role="group">
+          <img alt="">
+          <button type="button" class="gallery-prev" aria-label="Previous image"></button>
+          <button type="button" class="gallery-next" aria-label="Next image"></button>
+          <span class="gallery-count" aria-live="polite" aria-atomic="true"></span>
+        </div>
+        <div class="detail-copy">
+          <div class="card-meta"></div>
+          <h2 id="detail-title"></h2>
+          <p class="detail-summary"></p>
+          <section class="story" aria-label="Project highlights" aria-roledescription="carousel" hidden>
+            <div class="slides"></div>
+            <div class="slide-controls">
+              <button class="slide-prev" aria-label="Previous slide"></button>
+              <div class="slide-dots" role="group" aria-label="Choose a slide"></div>
+              <button class="slide-next" aria-label="Next slide"></button>
+              <button class="slide-play" aria-label="Play slideshow"></button>
+            </div>
+            <span class="slide-status sr-only" aria-live="polite" aria-atomic="true"></span>
+          </section>
+          <p class="detail-description"></p>
+          <p class="takeaway" hidden></p>
+          <details class="project-notes" hidden>
+            <summary>More about this work</summary>
+            <p></p>
+          </details>
+          <ul class="tags" aria-label="Tags"></ul>
+          <div class="detail-links"></div>
+          <button class="next-story" hidden></button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

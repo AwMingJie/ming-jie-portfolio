@@ -1,0 +1,464 @@
+{
+  "revision": 0,
+  "profile": {
+    "name": "Aw Ming Jie",
+    "preferredName": "Ming Jie",
+    "headline": "Cybersecurity & Digital Forensics student",
+    "bio": "I study cybersecurity at Ngee Ann Polytechnic in Singapore. I build cloud systems and run a home lab where I test what my security tools can actually spot.",
+    "about": "I’m specialising in Cloud Security at Ngee Ann Polytechnic, where I expect to graduate in 2027. I’m currently interning with Singapore’s Land Transport Authority.\n\nOne question keeps me busy at home. When I change a file on a Windows machine, what shows up on my Linux server? I built a lab so I could follow events like that from the first log entry to the alert.\n\nOutside the lab, I play badminton and build games in Python. I’m always happy to hear about student projects and cybersecurity collaborations.",
+    "availability": "Cybersecurity intern at LTA",
+    "education": "Ngee Ann Polytechnic · Apr 2024 – Present · Expected graduation in 2027\nDiploma in Cybersecurity and Digital Forensics · Cloud Security specialisation · GPA 3.37\nModules include Cybersecurity Operations and Threat Intelligence, Ethical Hacking, Cloud Architecture and Technologies, Cloud Security Tools and Technologies, and Cloud Native Architecture Security.\nWhitley Secondary School · Jan 2020 – Dec 2023 · GCE O-Level",
+    "skills": "Python, Bash, JavaScript, C#, AWS, Azure, Linux, Windows, Wazuh, Splunk, Microsoft Sentinel, KQL, Wireshark, Nmap, Palo Alto Firewall, Burp Suite, Docker, Twingate",
+    "foundations": "Cloud architecture — EC2, VPC, S3, RDS, Lambda, IAM, CloudWatch, API Gateway, serverless design, monitoring, resilience and cost optimisation.\nSecurity — Network segmentation, encryption, introductory DevSecOps and container security, threat intelligence, vulnerability assessment, incident response and system hardening.\nTeamwork — Technical writing, presentations, collaborative problem-solving and careful review of evidence.",
+    "location": "Singapore",
+    "email": "awmj321@gmail.com",
+    "github": "https://github.com/AwMingJie",
+    "linkedin": "https://www.linkedin.com/in/ming-jie-aw/",
+    "resume": "/resume",
+    "avatar": "/assets/hero.webp"
+  },
+  "entries": [
+    {
+      "id": "homelab",
+      "title": "Zero Trust homelab",
+      "category": "Project",
+      "date": "Personal",
+      "summary": "I built a home lab to monitor Windows and Linux activity with Wazuh and limit remote access to individual services.",
+      "description": "What does a file change look like to an analyst?\n\nI connected Windows to Wazuh on Ubuntu and tested custom alerts.\n\nI used Twingate to restrict remote access to individual services.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "Trace a change.\nTest the alerts.\nControl access.",
+      "process": "File change, Wazuh, Alert",
+      "checks": "Scoped access, Network isolation, Reachability tests",
+      "takeaway": "I could follow a single file change from a Windows machine to an alert in Wazuh.",
+      "notes": "I collected sign-in and firewall events, tested file integrity monitoring and configured log retention and archiving. I checked which services were reachable across network segments.\n\nFor repeatable exercises, I isolated OWASP Juice Shop in Docker and used snapshots to preserve lab states. My design notes also cover a future dashboard for the lab.",
+      "images": [
+        "/assets/lab.webp"
+      ],
+      "tags": [
+        "Wazuh SIEM",
+        "Twingate",
+        "Ubuntu",
+        "Windows",
+        "Docker"
+      ],
+      "published": true
+    },
+    {
+      "id": "lta",
+      "title": "Cybersecurity intern at LTA",
+      "category": "Internship",
+      "date": "Sep 2026 – Present",
+      "summary": "I review cloud security findings and help teams prioritise follow-up work at Singapore’s Land Transport Authority.",
+      "description": "I group overlapping AWS and Azure findings for review.\n\nI prototyped an access review workflow and read-only Python tooling.\n\nI used KQL in Microsoft Sentinel to study detection logic.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "Prioritise risks.\nAutomate reviews.\nStudy detections.",
+      "process": "Evidence, Review, Follow-up",
+      "checks": "Query logs, Identify behaviour, Map to MITRE ATT&CK",
+      "takeaway": "A useful briefing helps the reader decide what to do next.",
+      "notes": "In LTA’s Information Technology & Cybersecurity Division, I review supporting evidence, prioritise cloud security recommendations and track follow-ups with teams. I turn the results into technical briefings and summaries for decision-makers.\n\nI also experimented with gathering cloud architecture information from test resources and mapping detection logic to MITRE ATT&CK behaviours.",
+      "images": [
+        "/assets/transit.webp"
+      ],
+      "tags": [
+        "Cloud security",
+        "AWS",
+        "Azure",
+        "Python",
+        "KQL"
+      ],
+      "published": true
+    },
+    {
+      "id": "revenue-radar",
+      "title": "Revenue Radar",
+      "category": "Hackathon",
+      "date": "2026",
+      "summary": "In six hours, my teammate and I built an AI assistant that turns a solo founder’s scattered notes into three priorities.",
+      "description": "Which task should a founder tackle first?\n\nMy Python backend ranked commitments by urgency and revenue impact.\n\nI checked recommendations against the founder’s original messages.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "Six hours. Two builders.\nPick three priorities.\nCheck every amount.",
+      "process": "Extract, Prioritise, Draft",
+      "checks": "Validation, Automated tests, Offline benchmark",
+      "takeaway": "One invented invoice amount can ruin an otherwise useful reply.",
+      "notes": "My teammate and I built Revenue Radar at the BUIDL_OPC Hackathon in Singapore. It takes invoices, messages and deadlines, picks three actions and drafts replies.\n\nI built the four-stage backend with FastAPI, Pydantic and OpenAI. Input validation, automated tests and an offline benchmark helped me check that generated replies used the amounts in the original notes.",
+      "images": [
+        "/assets/radar.webp"
+      ],
+      "tags": [
+        "Python",
+        "FastAPI",
+        "Pydantic",
+        "OpenAI"
+      ],
+      "published": true
+    },
+    {
+      "id": "aws",
+      "title": "Resilient AWS web app",
+      "category": "Project",
+      "date": "Coursework",
+      "summary": "I deployed a .NET application on AWS and tested how it handled extra traffic and a server failure.",
+      "description": "I deployed a .NET app behind an AWS load balancer.\n\nI tracked system health during load and failover tests.\n\nLambda handled product records and watermarked uploaded images.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "Handle a surge.\nTest failover.\nAutomate uploads.",
+      "process": "Load test, CloudWatch, SNS alerts",
+      "checks": "Product API, DynamoDB storage, Image watermarking",
+      "takeaway": "A failover test showed me how load balancing and scaling work together.",
+      "notes": "I ran a .NET Core 6.0 application on EC2 in a VPC with Elastic Load Balancing and CPU-based Auto Scaling. CloudWatch dashboards tracked CPU usage, network traffic and instance health. SNS delivered alerts.\n\nI exposed REST endpoints through API Gateway and Lambda to store and retrieve product data in DynamoDB. S3 uploads triggered the watermarking function. I documented the architecture decisions using the AWS Well-Architected Framework.",
+      "images": [
+        "/assets/cloud.webp"
+      ],
+      "tags": [
+        "AWS",
+        "EC2",
+        "VPC",
+        "CloudWatch",
+        "Lambda",
+        "DynamoDB"
+      ],
+      "published": true
+    },
+    {
+      "id": "soc",
+      "title": "SOC simulation",
+      "category": "Project",
+      "date": "Coursework",
+      "summary": "My team used logs and threat intelligence to investigate alerts in a simulated security operations centre.",
+      "description": "Our team configured a SIEM to monitor network activity.\n\nI compared log entries with known indicators of compromise.\n\nWe practised explaining when an incident needed escalation.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "Collect logs.\nFind patterns.\nDecide together.",
+      "process": "Collect logs, Correlate events, Check indicators",
+      "checks": "Review activity, Record evidence, Decide on escalation",
+      "takeaway": "An alert starts the investigation. Evidence guides the response.",
+      "notes": "In our Cybersecurity Operations module, I helped configure monitoring and reviewed threat intelligence feeds for indicators we could compare against the logs. We followed the evidence across sources, documented related activity and rehearsed incident response as a team.",
+      "images": [
+        "/assets/soc.webp"
+      ],
+      "tags": [
+        "SIEM",
+        "Log analysis",
+        "Threat intelligence",
+        "Incident response"
+      ],
+      "published": true
+    },
+    {
+      "id": "security-lab",
+      "title": "Security assessment lab",
+      "category": "Project",
+      "date": "Coursework",
+      "summary": "I assessed a simulated Windows Server environment and documented fixes for the weaknesses I found.",
+      "description": "I assessed wireless security in an authorised school lab.\n\nI examined a simulated Windows Server environment with Kali Linux and Metasploit.\n\nI paired each finding with a suggested mitigation.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "Set the scope.\nCheck the network.\nRecommend fixes.",
+      "process": "Define scope, Test in the lab, Review results",
+      "checks": "Observed behaviour, Potential impact, Recommended change",
+      "takeaway": "A good report helps the system owner decide what to fix.",
+      "notes": "This coursework covered ethical hacking, simulated wireless penetration testing and server hardening. I identified critical configuration weaknesses in the lab network and documented the potential impact and recommended mitigations. My deliverable was an assessment report.",
+      "images": [
+        "/assets/audit.webp"
+      ],
+      "tags": [
+        "Kali Linux",
+        "Windows Server",
+        "Metasploit",
+        "Security reporting"
+      ],
+      "published": true
+    },
+    {
+      "id": "sundrop-farm",
+      "title": "Sundrop Farm",
+      "category": "Project",
+      "date": "Python game",
+      "summary": "I built a farming game where players have 20 days to turn $20 into $100 and repay a loan.",
+      "description": "Players start with a 5 × 5 plot and $20.\n\nEach crop has a different price, growth time and return.\n\nWalking, planting and harvesting all cost energy.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "Start small.\nChoose a crop.\nPlan each day.",
+      "process": "Buy seeds, Grow crops, Sell harvests",
+      "checks": "10 energy a day, 20 days, $100 target",
+      "takeaway": "The most profitable crop is only useful if it ripens in time.",
+      "notes": "In this Python strategy game, players manage Sundrop Farm in Albatross Town. Three crop types compete for a limited budget and space. Each move, seed planted or crop harvested uses one energy point. Players win by finishing day 20 with at least $100.",
+      "images": [
+        "/assets/farm.webp"
+      ],
+      "tags": [
+        "Python",
+        "Game development",
+        "Resource management"
+      ],
+      "published": true
+    },
+    {
+      "id": "ot-training",
+      "title": "Operational technology threat intelligence",
+      "category": "Training",
+      "date": "21 Oct 2026",
+      "summary": "I attended a training session on how teams collect and use threat intelligence for operational technology.",
+      "description": "I learned how analysts organise intelligence around specific information needs and use it to inform security decisions.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "OT security",
+        "Threat intelligence"
+      ],
+      "published": true
+    },
+    {
+      "id": "govware",
+      "title": "GovWare 2026",
+      "category": "Event",
+      "date": "15 Oct 2026",
+      "summary": "I visited GovWare during Singapore International Cyber Week at the Sands Expo and Convention Centre.",
+      "description": "I visited about 20 security vendors during Singapore International Cyber Week. I was particularly interested in the AI demonstrations and how the tools could help security teams investigate alerts.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "Singapore",
+        "AI security"
+      ],
+      "published": true
+    },
+    {
+      "id": "intelligence-summit",
+      "title": "Recorded Future Intelligence Summit Singapore",
+      "category": "Event",
+      "date": "2026",
+      "summary": "I joined my LTA colleagues to hear how security teams use threat intelligence to spot risks early.",
+      "description": "The sessions on third-party risk stood out to me. They made me think about what a security team would want to know about a supplier before an incident occurs, and where AI could help sort through those signals.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "Threat intelligence",
+        "Third-party risk"
+      ],
+      "published": true
+    },
+    {
+      "id": "aisdc",
+      "title": "AI Student Developer Conference",
+      "category": "Event",
+      "date": "2026",
+      "summary": "I tried AWS Kiro in a hands-on workshop at Marina Bay Sands in Singapore.",
+      "description": "Over two days I explored how developers share workflows with Kiro Powers and how cloud sandboxes can limit what an AI coding agent can access. It gave me a practical use for the permissions concepts I’d been studying in class.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "AWS Kiro",
+        "Cloud security",
+        "IAM"
+      ],
+      "published": true
+    },
+    {
+      "id": "security-champion",
+      "title": "AWS Knowledge · Security Champion",
+      "category": "Training",
+      "date": "Sep 2026",
+      "summary": "I earned the Security Champion training badge from Amazon Web Services.",
+      "description": "",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "AWS",
+        "Training badge"
+      ],
+      "published": true
+    },
+    {
+      "id": "aws-academy",
+      "title": "AWS Academy · Cloud Security Foundations",
+      "category": "Training",
+      "date": "May 2026",
+      "summary": "I earned the AWS Academy Graduate training badge in Cloud Security Foundations.",
+      "description": "",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "AWS Academy",
+        "Training badge"
+      ],
+      "published": true
+    },
+    {
+      "id": "linkedin-learning",
+      "title": "LinkedIn Learning coursework",
+      "category": "Training",
+      "date": "2025 – 2026",
+      "summary": "I completed courses on network defence, cloud security, web testing and C#.",
+      "description": "I completed these LinkedIn Learning courses.\n\n• Certificate of Cloud Security Knowledge (CCSK) Exam Tips\n• The AI-Driven Cloud Specialist: Optimize, Innovate, Transform\n• Using Generative AI to Secure the Network\n• Burp Suite Essential Training\n• C#: Applied Data Structures (2019)",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [],
+      "published": true
+    },
+    {
+      "id": "scholarship",
+      "title": "Nanyang Hwu Clan General Association Polytechnic Scholarship",
+      "category": "Award",
+      "date": "Nov 2025",
+      "summary": "I received this scholarship for academic performance at Ngee Ann Polytechnic.",
+      "description": "",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [],
+      "published": true
+    },
+    {
+      "id": "pathlight",
+      "title": "Cyberbullying awareness at Pathlight School",
+      "category": "Community",
+      "date": "22 May 2025",
+      "summary": "I helped organise and deliver an online safety workshop for students at Pathlight School.",
+      "description": "I received recognition for helping to organise and deliver this workshop. We discussed the dangers of cyberbullying and ways students can stay safe online.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "Volunteering",
+        "Online safety"
+      ],
+      "published": true
+    },
+    {
+      "id": "esg",
+      "title": "Warehouse assistant at ESG Asia Pacific",
+      "category": "Employment",
+      "date": "Sep – Oct 2024",
+      "summary": "I worked part-time at ESG Asia Pacific Pte Ltd, helping the warehouse team manage inventory.",
+      "description": "I worked with the team to keep inventory records accurate while handling daily warehouse tasks. The role demanded attention to detail, reliable handovers and consistent organisation.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [],
+      "published": true
+    },
+    {
+      "id": "badminton",
+      "title": "Inter-School Games · Bronze medal",
+      "category": "Award",
+      "date": "Jul 2024",
+      "summary": "I represented the School of ICT in badminton at Ngee Ann Polytechnic’s Inter-School Games.",
+      "description": "I also played in the polytechnic’s recreational badminton club.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "Badminton"
+      ],
+      "published": true
+    },
+    {
+      "id": "badminton-club",
+      "title": "Badminton Recreational Club",
+      "category": "Community",
+      "date": "2024 – Present",
+      "summary": "I train weekly with Ngee Ann Polytechnic’s recreational badminton club and take part in inter-school competitions.",
+      "description": "Regular practice has taught me to communicate with teammates and stay consistent through a busy school term.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "Ngee Ann Polytechnic",
+        "Sport"
+      ],
+      "published": true
+    },
+    {
+      "id": "whitley-open-house",
+      "title": "Badminton open house at Whitley",
+      "category": "Community",
+      "date": "2020 – 2023",
+      "summary": "As a member of Whitley Secondary School’s badminton CCA, I helped the committee organise our open-house booth.",
+      "description": "I coordinated booth logistics, set up promotional materials and spoke to prospective students about training and joining the club.",
+      "link": "",
+      "repo": "",
+      "slideTitles": "",
+      "process": "",
+      "checks": "",
+      "takeaway": "",
+      "notes": "",
+      "images": [],
+      "tags": [
+        "Whitley Secondary School",
+        "Student outreach"
+      ],
+      "published": true
+    }
+  ]
+}
