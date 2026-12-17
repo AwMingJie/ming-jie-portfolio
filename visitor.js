@@ -129,6 +129,9 @@ import { storyReader, timelineArt } from './story.js';
       art.classList.remove('is-photo');
       art.src = fallback;
     };
+    art.addEventListener('load', () => {
+      if (!art.classList.contains('is-photo')) animateDesk(art);
+    }, {once:true});
     art.src = src;
     $('.hero').hidden = false;
 
@@ -423,6 +426,18 @@ import { storyReader, timelineArt } from './story.js';
     end.href = './index.html#work';
     end.append(icon('arrow'));
     main.replaceChildren(bar,intro,journey,end);
+    const motionToggle = node('button','journey-start','Enable timeline animations');
+    motionToggle.type = 'button';
+    motionToggle.hidden = !reduced.matches;
+    motionToggle.setAttribute('aria-pressed','false');
+    let optIn = false;
+    motionToggle.onclick = () => {
+      optIn = !optIn;
+      motionToggle.textContent = optIn ? 'Use still pictures' : 'Enable timeline animations';
+      motionToggle.setAttribute('aria-pressed',String(optIn));
+      layout();
+    };
+    intro.append(motionToggle);
     if (links.size) {
       const start = node('a','journey-start','Scroll to explore');
       start.href = links.values().next().value.href;
@@ -431,7 +446,7 @@ import { storyReader, timelineArt } from './story.js';
     }
     // A single pinned stage keeps both frames in the same perspective.
     // Every pose comes from scroll distance, including when scrolling backwards.
-    const compact = matchMedia('(max-height: 550px), (max-width: 760px) and (max-height: 700px)');
+    const compact = matchMedia('(max-width:760px) and (orientation:portrait)');
     const clamp = x => Math.min(1,Math.max(0,x));
     function ease(x) {
       const p = clamp(x);
@@ -442,10 +457,18 @@ import { storyReader, timelineArt } from './story.js';
       // Measure in the pinned layout so static reading margins do not count as content.
       journey.classList.add('pinned');
       const available = stage.clientHeight;
-      motion = !reduced.matches && !compact.matches &&
-        scenes.every(({panel}) => panel.scrollHeight <= available);
+      // Reserve the actual copy height first, then fit the print in the space left.
+      const room = scenes.map(({copy}) => available - copy.offsetHeight - 44);
+      scenes.forEach(({slot,photo},i) => {
+        const portrait = photo.src.includes('govware');
+        const height = compact.matches ? room[i] : available - 36;
+        const width = (height - 60) * (portrait ? .75 : 1.48) + 20;
+        slot.style.maxWidth = Math.max(140,width) + 'px';
+      });
+      motion = (!reduced.matches || optIn) && scenes.every(({panel}) => panel.offsetHeight <= available);
       journey.classList.toggle('pinned',motion);
-      step = Math.round(innerHeight * 1.06);
+      if (!motion) for (const {slot} of scenes) slot.style.maxWidth = '';
+      step = Math.round(available * 1.12);
       journey.style.height = motion ? (stage.offsetHeight + step * Math.max(0, scenes.length - .62)) + 'px' : '';
       scenes.forEach(({scene,marker,copy,print},i) => {
         if (marker) {
@@ -521,7 +544,13 @@ import { storyReader, timelineArt } from './story.js';
     window.addEventListener('scroll',schedule,{passive:true});
     window.addEventListener('pageshow',schedule);
     window.addEventListener('resize',layout);
-    reduced.addEventListener('change',layout);
+    reduced.addEventListener('change',() => {
+      optIn = false;
+      motionToggle.hidden = !reduced.matches;
+      motionToggle.textContent = 'Enable timeline animations';
+      motionToggle.setAttribute('aria-pressed','false');
+      layout();
+    });
     document.fonts.ready.then(layout);
     layout();
     document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'});
@@ -682,11 +711,21 @@ import { storyReader, timelineArt } from './story.js';
 
     const images = (entry?.images || []).map(path => store.assetUrl(path)).filter(Boolean);
     const work = entries.filter(item => !highlights.has(item.category));
-    const next = isStory ? work[work.indexOf(entry) + 1] : null;
-    renderStory(isStory ? entry : null, images, next, () => {
-      history.replaceState(history.state, '', route(next));
-      openDetail(next);
-    }, store.assetUrl(next?.images?.[0] || ''));
+    const index = work.indexOf(entry);
+    const next = isStory ? work[index + 1] : null;
+    const previous = isStory ? work[index - 1] : null;
+    function navigate(target) {
+      if (!target) {
+        history.replaceState(null, '', '#work');
+        detail.close();
+        $('#work').scrollIntoView({behavior:'instant'});
+        return;
+      }
+      history.replaceState(history.state, '', route(target));
+      openDetail(target);
+    }
+    renderStory(isStory ? entry : null, images, next, () => navigate(next),
+      store.assetUrl(next?.images?.[0] || ''), previous ? () => navigate(previous) : null);
     galleryImages = isStory ? [] : images;
     showImage(initialPhoto);
     if (!detail.open) detail.showModal();
@@ -753,3 +792,158 @@ import { storyReader, timelineArt } from './story.js';
   $('.empty-state button').addEventListener('click', load);
   load();
 })();
+
+// Coordinates match the original 1536 × 1024 desk drawing. Custom portraits stay static.
+function animateDesk(image) {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const canvas = document.createElement('canvas');
+  canvas.width = 1536;
+  canvas.height = 1024;
+  const c = canvas.getContext('2d');
+  if (!c) return;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'hero-art desk-motion';
+  image.after(toggle);
+  toggle.append(canvas);
+  c.lineJoin = c.lineCap = 'round';
+  const ink = '#101012';
+  function stroke(path, width, color=ink, fill) {
+    const shape = new Path2D(path);
+    if (fill) { c.fillStyle=fill; c.fill(shape); }
+    c.strokeStyle=color;
+    c.lineWidth=width;
+    c.stroke(shape);
+  }
+  function fan(t) {
+    const blue = '#1246f5';
+    // The stand curves behind the mug, leaving space for the steam.
+    c.save();
+    const stand = 'M125 559 C12 603 56 719 61 802';
+    stroke(stand,34,ink);
+    stroke(stand,15,blue);
+    stroke('M60 800 L76 800 L90 840 L72 850 Z',8,ink,blue);
+    stroke('M35 919 Q36 897 72 897 L95 897 L95 920Z',9,ink,blue);
+    c.translate(119,488);
+    c.scale(-1,1);
+    c.rotate(.44);
+    stroke('M-12 -103 L16 -103 C127 -100 128 101 18 104 L-12 104Z',11,ink,blue);
+    c.translate(-14,0);
+    c.scale(.84,1);
+    function ring(radius, width, color, fill) {
+      c.beginPath();
+      c.arc(0,0,radius,0,Math.PI*2);
+      if (fill) { c.fillStyle=fill; c.fill(); }
+      c.lineWidth=width;
+      c.strokeStyle=color;
+      c.stroke();
+    }
+    ring(104,11,ink,'#f9fbff');
+    c.save();
+    c.rotate(t*5.4 + .22*Math.sin(2*t));
+    for (let i=0;i<3;i++) {
+      stroke('M-9 -7 C-70 -50 -31 -98 14 -87 C57 -77 22 -45 9 -4Z',5,ink,blue);
+      c.rotate(Math.PI*2/3);
+    }
+    c.restore();
+    ring(90,4,'#192349');
+    for (let i=0;i<8;i++) {
+      c.rotate(Math.PI/4);
+      stroke('M0 20 V90',4,'#182447a0');
+    }
+    ring(20,7,ink,'white');
+    c.restore();
+    // The airflow passes above the sparkle towards the loose curls.
+    for (let i=0;i<3;i++) {
+      const u=(t*.86+i*.36)%1;
+      c.save();
+      c.translate(222+147*u,446+31*i-148*u);
+      c.scale(-1,1);
+      c.globalAlpha=.55*Math.sin(Math.PI*u)**2;
+      stroke('M0 0 Q-50 -12 -91 -68',7,'#5584ff');
+      c.restore();
+    }
+  }
+  function hair(t) {
+    // Keep the roots fixed. The ends lift in sequence as the breeze passes.
+    const wave = phase => 12*Math.sin(5.4*t-phase)+5*Math.sin(9*t-phase);
+    const right=wave(2), crown=wave(1), left=wave(0);
+    c.fillStyle='#fdfdfd';
+    c.fillRect(858,90,66,63);
+    c.fillRect(585,30,103,53);
+    c.fillRect(383,245,59,55);
+    const black='#070707';
+    stroke(`M826 150 Q894 ${150+right} ${887-right} ${103+right} Q919 ${145+right} 836 176Z`,5,black,black);
+    stroke(`M731 111 C711 ${31+crown} 641 ${29+crown} ${604-crown} ${72+crown} Q669 ${34+crown} 691 96Z`,5,black,black);
+    stroke(`M501 237 Q439 ${294+left} ${396+left*.4} ${257+left} Q412 ${329+left} 512 291Z`,6,black,black);
+    stroke(`M480 254 Q429 ${292+left} 390 ${237+left}`,4,black);
+  }
+  function draw(t) {
+    c.drawImage(image,0,0);
+    fan(t);
+    hair(t);
+    c.fillStyle = '#fdfdfd';
+    c.fillRect(94,604,112,157);
+    for (let i=0;i<2;i++) {
+      const u = t*2.35 + i*1.6;
+      const x = 135 + 41*i, y = 626 + i*28 + Math.sin(u)*11;
+      const sway = Math.sin(u)*14;
+      const gradient = c.createLinearGradient(0,750,0,y);
+      gradient.addColorStop(0,'#161619');
+      gradient.addColorStop(.62,'#242429dc');
+      gradient.addColorStop(1,'#38383918');
+      stroke('M'+x+' 746 C'+(x+40+sway)+' 690 '+(x-53-sway)+' '+(y+48)+' '+(x+6+sway)+' '+y, 11-i*2, gradient);
+    }
+    // The back rises on the inhale while the chin, paws and books stay still.
+    const lift = 9 - 9*Math.cos(t*1.9);
+    stroke('M1058 765 Q'+(1129-lift*.25)+' '+(717-lift*2)+' 1202 789 L1176 813 L1091 818 Z',4,'#fcfcfc','#fcfcfc');
+    stroke('M1058 765 C1090 '+(743-lift)+' 1162 '+(742-lift)+' 1198 786 Q1156 '+(828-lift)+' 1098 '+(795-lift)+' L1081 '+(754-lift),5,ink,ink);
+    stroke('M1057 765 C1113 '+(733-lift)+' 1186 '+(749-lift)+' 1219 808',13);
+    // Three alternating fingertip contacts, with a short rest between phrases.
+    const pace = Math.min(1,Math.max(0,Math.sin(t*1.45)+.75)*2);
+    const tap = i => pace*(1-Math.cos(t*14+i*2.1))*6;
+    const a=tap(0), b=tap(1), d=tap(2);
+    stroke('M671 823 Q718 727 803 784 Q844 789 850 842 L772 831 L679 839 Z',5,'white','white');
+    stroke('M676 848 L671 824 Q724 '+(726-a)+' 800 784 Q838 783 854 831',14);
+    stroke('M672 847 Q671 '+(865-a)+' 690 '+(859-a)+' Q705 '+(809-a)+' 733 795',14,ink,'white');
+    stroke('M732 795 Q701 807 689 '+(846-b)+' Q692 '+(872-b)+' 716 '+(858-b)+' Q735 817 762 809',12,ink,'white');
+    stroke('M762 809 Q737 814 715 '+(849-d)+' Q715 '+(877-d)+' 745 '+(859-d)+' L775 836 Q822 876 848 850',13,ink,'white');
+    // A quick blink behind the glasses.
+    const blink = Math.max(0,1-Math.abs(t%4.7-4.45)*10);
+    if (blink>0) for (const [x,y] of [[619,402],[719,380]]) {
+      c.fillStyle='#fff';
+      c.fillRect(x-16,y-19,32,38);
+      c.beginPath();
+      c.ellipse(x,y,11+blink*3,16-13*blink,-.36,0,Math.PI*2);
+      c.fillStyle=ink;
+      c.fill();
+    }
+  }
+  let frame, visible=false, paused=false, time=0, last=0;
+  function tick(now) {
+    if (now-last>=32) {
+      time+=Math.min(60,now-last)/1000;
+      last=now;
+      draw(time);
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    image.hidden=!motion.matches;
+    toggle.hidden=motion.matches;
+    toggle.title=paused ? 'Play desk animation' : 'Pause desk animation';
+    toggle.setAttribute('aria-label',toggle.title);
+    if (visible && !paused && !document.hidden && !motion.matches && !document.querySelector('dialog[open]')) {
+      last=performance.now();
+      frame=requestAnimationFrame(tick);
+    }
+  }
+  draw(0);
+  toggle.onclick=()=>{ paused=!paused; sync(); };
+  new IntersectionObserver(([entry])=>{ visible=entry.isIntersecting; sync(); }).observe(toggle);
+  new MutationObserver(sync).observe(document.querySelector('.detail'),{attributes:true,attributeFilter:['open']});
+  document.addEventListener('visibilitychange',sync);
+  motion.addEventListener('change',sync);
+  sync();
+}

@@ -177,19 +177,17 @@
   .slide-dots button { width: 1.3rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(root) { animation-duration: 300ms; }
-  ::view-transition-image-pair(root) { isolation: isolate; }
-  ::view-transition-old(root), ::view-transition-new(root) {
-    mix-blend-mode: plus-lighter;
-    animation: project-out 300ms cubic-bezier(.32,0,.22,1) both;
+  html[data-reel] { --travel: 100%; }
+  html[data-reel="back"] { --travel: -100%; }
+  html[data-reel]::view-transition-group(root) { animation-duration: 390ms; }
+  html[data-reel]::view-transition-old(root), html[data-reel]::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: project-out 390ms cubic-bezier(.32,.05,.18,1) both;
   }
-  ::view-transition-new(root) { animation-name: project-in; }
-  @keyframes project-out {
-    to { opacity: 0; transform: translateY(-12px); filter: blur(2px); }
-  }
-  @keyframes project-in {
-    from { opacity: 0; transform: translateY(16px); filter: blur(2px); }
-  }
+  html[data-reel]::view-transition-new(root) { animation-name: project-in; }
+  @keyframes project-out { to { transform: translateY(calc(-1 * var(--travel))); } }
+  @keyframes project-in { from { transform: translateY(var(--travel)); } }
+  .slide:not(.current) li { opacity: 0; }
   .reading[open] { animation: enter .42s cubic-bezier(.2,.7,.25,1); }
   .reading[open] h2, .reading[open] .story { animation: rise .7s .07s cubic-bezier(.2,.7,.25,1) backwards; }
   .reading[open] .story { animation-delay: .14s; }
@@ -265,3 +263,6 @@
   .explanation strong, .year-feature { animation: arrive .35s ease-out; }
   @keyframes arrive { from { opacity: .25; transform: translateY(8px); } }
 }
+
+.detail.reading { overscroll-behavior-y: none; }
+html[data-reel] .reading[open] .story { animation:none; }

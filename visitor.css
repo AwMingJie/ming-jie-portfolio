@@ -551,3 +551,21 @@ body { overflow-wrap: anywhere; }
   transform: none;
 }
 .gallery-next, .gallery-play { order: 1; }
+
+.pinned .photo-slot { justify-self:center; }
+.pinned .photo-slot .photo-print { width:100%; }
+@media(max-width:760px) and (orientation:portrait) {
+  .pinned .moment { gap:1rem; width:min(89%,27rem); }
+  .pinned .moment h2 { font-size:clamp(1.4rem,6vw,1.9rem); margin:.35rem 0 .5rem; }
+  .pinned .moment-text { font-size:1rem; line-height:1.32; }
+  .pinned .moment-read { margin-top:.55rem; }
+}
+@media(max-width:760px) and (orientation:landscape), (max-height:540px) and (orientation:landscape) {
+  .pinned .moment { grid-template-columns:48% 47%; gap:5%; width:91%; }
+  .pinned .moment h2 { font-size:1.35rem; margin:.25rem 0; }
+  .pinned .moment-text, .pinned .moment-date, .pinned .moment-read { font-size:.9rem; line-height:1.25; }
+  .pinned .moment-read { margin-top:.4rem; }
+}
+
+.desk-motion { min-width:0; padding:0; border:0; background:none; }
+.desk-motion canvas { display:block; width:100%; height:100%; object-fit:contain; }

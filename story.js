@@ -4,6 +4,15 @@ export function slideDuration(text) {
   return Math.max(1500, Math.min(13000, words * 240 - 1100));
 }
 
+// A swipe must start and finish at the same boundary of the project.
+export function projectSwipe(start, end, atTop, atBottom) {
+  const dx = start.x - end.clientX;
+  const dy = start.y - end.clientY;
+  if (Math.abs(dy) <= Math.max(44, Math.abs(dx)*1.4)) return 0;
+  if (dy < 0) return start.top && atTop ? -1 : 0;
+  return start.bottom && atBottom ? 1 : 0;
+}
+
 // A native scroll-snap track also works without animation support.
 export function storyReader(detail, node, icon) {
   const find = selector => detail.querySelector(selector);
@@ -16,7 +25,7 @@ export function storyReader(detail, node, icon) {
   const progress = find('progress');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let active = -1, playing = false, timer, frame, fill;
-  let auto = true, pending, fade, nextAction, previousTop = 0;
+  let auto = !reduced.matches, fade, nextAction, previousAction, gesture;
   let preparedCover;
   const body = find('.detail-body');
   const more = find('.next-story');
@@ -46,7 +55,9 @@ export function storyReader(detail, node, icon) {
   function go(index) {
     if (!slides.length) return;
     const target = slides[(index + slides.length) % slides.length];
-    track.scrollTo({ left: target.offsetLeft - slides[0].offsetLeft, behavior: reduced.matches ? 'instant' : 'smooth' });
+    // Don't play every intermediate slide while looping back to the first.
+    const jump = Math.abs(active - Array.prototype.indexOf.call(slides, target)) > 1;
+    track.scrollTo({ left: target.offsetLeft - slides[0].offsetLeft, behavior: reduced.matches || jump ? 'instant' : 'smooth' });
   }
 
   function frameStory() {
@@ -80,7 +91,7 @@ export function storyReader(detail, node, icon) {
   }
 
   function start() {
-    if (playing || slides.length < 2 || reduced.matches || document.hidden) return;
+    if (playing || slides.length < 2 || document.hidden) return;
     playing = true;
     play.setAttribute('aria-label', 'Pause slideshow');
     status.setAttribute('aria-live', 'off');
@@ -97,22 +108,22 @@ export function storyReader(detail, node, icon) {
   });
   find('.slide-prev').addEventListener('click', () => step(-1));
   find('.slide-next').addEventListener('click', () => step(1));
-  track.addEventListener('pointerdown', pause);
+  // A vertical drag across the slideshow is still a reading gesture.
+  track.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') pause(); });
   track.addEventListener('wheel', event => {
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) pause();
   }, { passive: true });
   controls.addEventListener('focusin', e => { if (e.target !== play && playing) pause(); });
   document.addEventListener('visibilitychange', () => {
-    clearTimeout(pending);
     if (document.hidden) stop();
     else update();
   });
   detail.addEventListener('close', () => {
     stop();
-    auto = true;
+    previousAction = null;
     preparedCover = null;
     nextAction = null;
-    cancelTransition();
+    if (location.hash !== '#work') cancelTransition();
   });
   detail.addEventListener('keydown', e => {
     if (story.hidden || slides.length < 2 || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -135,59 +146,81 @@ export function storyReader(detail, node, icon) {
   }
 
   function cancelTransition() {
-    clearTimeout(pending);
     fade?.skipTransition?.();
     fade?.cancel?.();
     fade = null;
+    delete document.documentElement.dataset.reel;
   }
 
-  function transition() {
-    clearTimeout(pending);
-    if (fade || !nextAction || !detail.open) return;
-    const action = nextAction;
+  function transition(direction = 1) {
+    const action = direction < 0 ? previousAction : nextAction;
+    if (fade || !action || !detail.open || document.hidden) return;
     stop();
+    gesture = null;
     if (reduced.matches) return action();
-    // Replace the project under the old frame so there's no blank interval.
+    const root = document.documentElement;
+    root.dataset.reel = direction < 0 ? 'back' : 'forward';
     let effect;
     if (document.startViewTransition) {
       effect = document.startViewTransition(() => {
-        if (fade !== effect || !detail.open || nextAction !== action) return;
-        action();
+        if (fade === effect && detail.open) action();
       });
     } else {
       action();
-      if (!body.animate) return;
-      effect = body.animate([{opacity: .4, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}],
-        {duration: 270, easing: 'cubic-bezier(.22,.61,.36,1)'});
+      effect = body.animate([{transform:'translateY(' + direction * detail.clientHeight + 'px)'}, {transform:'none'}],
+        {duration: 360, easing: 'cubic-bezier(.22,.7,.25,1)'});
     }
     fade = effect;
     const release = () => {
       if (fade !== effect) return;
       fade = null;
+      delete root.dataset.reel;
       update();
     };
     effect.finished.then(release, release);
   }
 
-  function atEnd() {
-    return detail.scrollTop > 0 && detail.scrollHeight - detail.clientHeight - detail.scrollTop <= 2;
+  // Only a fresh outward gesture turns the page. Inertia cannot skip a project.
+  function edge(direction) {
+    return direction < 0 ? detail.scrollTop <= 2 :
+      detail.scrollHeight - detail.clientHeight - detail.scrollTop <= 2;
   }
-
-  // Coalesce the final scroll events without holding the page at the bottom.
-  detail.addEventListener('scroll', () => {
-    const down = detail.scrollTop > previousTop;
-    previousTop = detail.scrollTop;
-    if (!atEnd()) {
-      clearTimeout(pending);
-      return;
+  detail.addEventListener('touchstart', e => {
+    const finger = e.touches[0];
+    gesture = !fade && detail.classList.contains('reading') && e.touches.length === 1
+      ? {x:finger.clientX, y:finger.clientY, top:edge(-1), bottom:edge(1)} : null;
+  }, {passive:true});
+  detail.addEventListener('touchmove', e => {
+    if (!gesture || !e.touches.length) return;
+    const dx = Math.abs(gesture.x - e.touches[0].clientX);
+    const dy = Math.abs(gesture.y - e.touches[0].clientY);
+    if (dx > 10 && dx > dy && track.contains(e.target)) {
+      pause();
+      gesture = null;
     }
-    if (down && nextAction && !fade && !reduced.matches && document.activeElement !== more) {
-      clearTimeout(pending);
-      pending = setTimeout(() => {
-        if (atEnd() && !document.hidden && document.activeElement !== more) transition();
-      }, 25);
+  }, {passive:true});
+  detail.addEventListener('touchcancel', () => { gesture = null; });
+  detail.addEventListener('touchend', e => {
+    if (!gesture) return;
+    const start = gesture;
+    gesture = null;
+    const dir = projectSwipe(start, e.changedTouches[0], edge(-1), edge(1));
+    if (dir) transition(dir);
+  }, {passive:true});
+  let wheelTime = -Infinity, distance = 0;
+  detail.addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const dir = Math.sign(e.deltaY);
+    const fresh = e.timeStamp - wheelTime > 150;
+    wheelTime = e.timeStamp;
+    if (fresh || dir !== Math.sign(distance)) distance = 0;
+    if (!detail.classList.contains('reading') || fade || !edge(dir)) return;
+    distance += e.deltaY * (e.deltaMode ? 30 : 1);
+    if (Math.abs(distance) >= 42) {
+      distance = 0;
+      transition(dir);
     }
-  }, { passive: true });
+  }, {passive:true});
 
   function sync() {
     frame = 0;
@@ -207,7 +240,7 @@ export function storyReader(detail, node, icon) {
   reduced.addEventListener('change', () => {
     stop();
     cancelTransition();
-    play.hidden = reduced.matches;
+    auto = !reduced.matches;
     update();
   });
 
@@ -224,8 +257,9 @@ export function storyReader(detail, node, icon) {
     return list;
   }
 
-  return function render(entry, images, next, onNext, nextCover) {
-    clearTimeout(pending);
+  return function render(entry, images, next, onNext, nextCover, onPrevious) {
+    auto = !reduced.matches;
+    previousAction = onPrevious;
     const cover = preparedCover;
     preparedCover = null;
     if (nextCover && !navigator.connection?.saveData) {
@@ -235,8 +269,7 @@ export function storyReader(detail, node, icon) {
       // Never block navigation on the network or on image decoding.
       preparedCover.decode?.().catch(() => {});
     }
-    previousTop = 0;
-    nextAction = next ? onNext : null;
+    nextAction = entry ? onNext : null;
     stop();
     active = -1;
     track.replaceChildren();
@@ -272,17 +305,17 @@ export function storyReader(detail, node, icon) {
     if (!entry) return;
     if (next) {
       more.append(node('span', '', 'Next up'), node('strong', '', next.title), icon('next'));
-      more.onclick = transition;
+      more.onclick = () => transition();
     } else {
       more.append(node('strong', '', 'Back to work'), icon('prev'));
-      more.onclick = () => detail.close();
+      more.onclick = () => transition();
     }
     const paragraphs = entry.description.trim().split(/\n\s*\n/).filter(Boolean);
     const titles = entry.slideTitles.split('\n').map(t => t.trim());
     const count = Math.max(paragraphs.length, images.length, entry.slideTitles.trim() ? titles.length : 0,
       entry.checks ? 3 : entry.process ? 2 : 0);
     story.hidden = !count;
-    play.hidden = reduced.matches;
+    play.hidden = false;
     for (let i = 0; i < count; i++) {
       const panel = node('article', 'slide');
       panel.setAttribute('aria-roledescription', 'slide');
