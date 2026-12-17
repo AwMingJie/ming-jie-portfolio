@@ -1,6 +1,7 @@
 // The public site is read-only. Both publication paths share this field allowlist.
 export const imagePath = /^\/(?:assets|uploads)\/[\w-]+\.(?:webp|png|jpg|jpeg|gif)$/i;
 const profileFields = {
+  testimonials: 5000, credentials: 5000,
   name: 100, preferredName: 50, headline: 160, bio: 500, about: 5000, availability: 100,
   education: 1200, skills: 600, foundations: 1800, exploring: 500,
   location: 150, email: 254, github: 2048, linkedin: 2048, resume: 2048, avatar: 2048
@@ -67,6 +68,15 @@ export function normalize(source, publicOnly = false) {
     throw new Error('Check that portfolio.json belongs to this site.');
   }
   const profile = fields(source.profile, profileFields);
+  for (const key of ['credentials','testimonials']) {
+    for (const line of profile[key].split('\n').filter(s=>s.trim())) {
+      const parts = line.split('|').map(s=>s.trim());
+      if (parts.length!==3 || !parts.every(Boolean)) throw new Error(key==='credentials'
+        ? 'Use Title | Issuer | HTTPS verification link for each credential.'
+        : 'Use Quote | Author | Role for each testimonial.');
+      if (key === 'credentials' && !linkUrl(parts[2])) throw new Error('Use a public HTTPS credential link without secrets.');
+    }
+  }
   if (!profile.name.trim()) throw new Error('Enter your name.');
   if (profile.email && !/^[^\s@]+@[^\s@]+$/.test(profile.email)) throw new Error('Check your contact email.');
   checkLinks(profile, ['github', 'linkedin', 'resume']);

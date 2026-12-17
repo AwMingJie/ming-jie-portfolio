@@ -1,0 +1,106 @@
+:root[data-night] {
+  --paper:#101522;
+  --ink:#f4f6ff;
+  --blue:#97b4ff;
+  --muted:#b7c0d5;
+  --line:#323a50;
+  --green:#62dcad;
+  color-scheme:dark;
+}
+/* Retain the individual project palettes and high contrast on white photo mats. */
+[data-night] .detail {
+  --paper:#faf9f6;
+  --ink:#191919;
+  --blue:#244df5;
+  --muted:#60605e;
+  --line:#dfded9;
+  --green:#148652;
+  color-scheme:light;
+}
+[data-night] .brand img { background:#fcf9ed; border-radius:50%; }
+[data-night] :is(.section-content,.bio,.moment-text,.journey-years) { color:#d1d7ea; }
+[data-night] :is(.filters button[aria-pressed=true],.resume-link:hover,.empty-state button:hover) { color:var(--paper); }
+[data-night] .album-bar button { background:#28324a; }
+[data-night] .timeline-link { background:#345af4; }
+[data-night] .desk-motion { mix-blend-mode:normal; }
+[data-night] .desk-motion canvas { border-radius:2rem; background:#8996d6; }
+[data-night] .journey-nav { background:#101522f2; }
+[data-night] .photo-print figcaption { color:#191919; --muted:#60605e; }
+[data-night] .hero-name::after, [data-night] .work-heading h2::after { filter:brightness(1.85) saturate(.63); }
+.night-switch {
+  display:inline-flex;
+  align-items:center;
+  gap:.55rem;
+  padding:.48rem .85rem;
+  min-height:2.5rem;
+  border:1px solid var(--line);
+  border-radius:2rem;
+  font-size:.87rem;
+  font-weight:600;
+}
+.night-switch:hover { color:var(--blue); border-color:currentColor; }
+@media(max-width:365px) {
+  .hero .socials { gap:.65rem; }
+  .hero .night-switch { padding-inline:.6rem; }
+}
+.night-icon { width:1rem; height:1rem; border-radius:50%; box-shadow:inset .35rem -.19rem currentColor; }
+[data-night] .night-icon { background:#ffd382; box-shadow:0 0 .6rem #ffcf70b0; }
+.journey-intro .night-switch { margin:1.2rem auto 0; }
+.journey-intro .night-switch span { font-size:inherit; }
+.timeline-page { background:color-mix(in srgb, var(--moment-tint,#fff) 36%,white); }
+[data-night] .timeline-page { background:color-mix(in srgb, var(--moment-tint,#fff) 8%,var(--paper)); }
+.journey-nav progress { height:3px; }
+@media(prefers-reduced-motion:no-preference) {
+  .timeline-page { transition:background-color .8s ease; }
+  :root { transition:color .32s, background-color .32s; }
+}
+
+.album-bar .stack-open { display:grid; place-items:center; width:2.55rem; height:2.55rem; }
+.stack-glyph { position:relative; display:block; width:.95rem; height:.76rem; transform:rotate(-9deg); border:1.7px solid; border-radius:.15rem; }
+.stack-glyph::after { content:''; position:absolute; inset:1px -4px -5px 2px; border:1.7px solid; transform:rotate(17deg); border-radius:inherit; background:inherit; }
+.album-bar .stack-open:hover { color:var(--blue); }
+html:has(.photo-deck[open]) { overflow:hidden; }
+.photo-deck {
+  width:min(42rem,96vw);
+  height:min(96dvh,54rem);
+  max-width:none;
+  max-height:none;
+  margin:auto;
+  padding:1rem;
+  border:none;
+  background:none;
+  color:white;
+  overflow:hidden;
+}
+.photo-deck[open] { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.photo-deck::backdrop { background:#0b0f1ded; backdrop-filter:blur(15px); }
+.photo-deck button:focus-visible { outline:3px solid #9abaff; }
+.stack-close, .stack-nav button { display:grid; place-items:center; flex:none; background:#ffffff1e; width:2.8rem; height:2.8rem; border-radius:50%; font-size:1.55rem; }
+.stack-close { align-self:flex-end; }
+.stack-stage { position:relative; width:min(77vw,51dvh,29rem); height:min(88vw,58dvh,33rem); margin:clamp(1rem,5dvh,2.8rem) auto; touch-action:pan-y; user-select:none; }
+.stack-print { position:absolute; inset:0; display:flex; flex-direction:column; background:white; color:#161822; box-shadow:0 12px 36px #0004; border-radius:.5rem; padding:clamp(.55rem,2.2vw,1rem); align-items:center; justify-content:center; }
+.stack-print img { flex:1; width:100%; min-height:0; object-fit:contain; background:#f6f5f2; pointer-events:none; }
+.stack-print span { padding-top:.8rem; font-size:clamp(.9rem,2.9vw,1.2rem); text-align:center; line-height:1.14; letter-spacing:-.025em; font-weight:680; }
+.stack-print:enabled { cursor:grab; }
+.stack-print:active { cursor:grabbing; }
+.stack-nav { display:flex; align-items:center; gap:1.25rem; font-variant-numeric:tabular-nums; }
+.stack-hint { margin-top:1rem; font-size:.87rem; text-align:center; color:#d2d8eb; }
+@media(max-height:470px) {
+  .stack-hint { display:none; }
+  .stack-close { position:absolute; top:.5rem; right:.5rem; }
+  .stack-stage { height:61dvh; width:66dvh; }
+  .stack-print span { padding-top:.35rem; font-size:.78rem; }
+}
+@media(max-width:365px) {
+  .album-bar { gap:.3rem; }
+  .album-bar h3 { font-size:1.14rem; }
+  .album-bar button { padding:.58rem; }
+}
+
+/* Match the cover's crop exactly. Custom portfolio photos retain the usual hover zoom. */
+.card-image[data-motif] { position:relative; isolation:isolate; }
+.card-open:hover .card-image[data-motif] img { transform:none; }
+.card-scene {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  pointer-events:none;
+}

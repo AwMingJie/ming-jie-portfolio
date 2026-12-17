@@ -1,3 +1,4 @@
+import { traceLab, investigate } from './lab.js';
 // Trim two seconds from the original reading estimate, with a short minimum.
 export function slideDuration(text) {
   const words = text.match(/\S+/gu)?.length || 0;
@@ -81,7 +82,7 @@ export function storyReader(detail, node, icon) {
     clearTimeout(timer);
     fill?.cancel();
     if (!playing || !slides[active]) return;
-    const text = Array.from(slides[active].querySelectorAll('h3,p,li > span:last-child'), el => el.textContent).join(' ');
+    const text = Array.from(slides[active].querySelectorAll('h3,p,li > span:last-child,.slide-art'), el => el.textContent).join(' ');
     const duration = slideDuration(text);
     fill = dots.children[active].firstChild.animate(
       [{ backgroundPosition: 'right' }, { backgroundPosition: 'left' }],
@@ -299,6 +300,43 @@ export function storyReader(detail, node, icon) {
         }
       }
     }
+    const headings = [...chapters.querySelectorAll('h3')];
+    notes.querySelector('summary').hidden = headings.length >= 2;
+    if (headings.length >= 2) {
+      const picker = node('details','chapter-guide');
+      const cover = node('summary');
+      const mark = node('span','chapter-book');
+      mark.setAttribute('aria-hidden','true');
+      const label = node('span');
+      const minutes = Math.ceil(entry.notes.trim().split(/\s+/).length / 220);
+      label.append(node('strong','','Browse chapters'),node('small','',headings.length + ' stories · ' + minutes + ' min read'));
+      const toggle = node('span','chapter-toggle');
+      toggle.setAttribute('aria-hidden','true');
+      cover.append(mark,label,toggle);
+      const links = node('nav');
+      links.setAttribute('aria-label','Jump to a chapter');
+      picker.append(cover,links);
+      headings.forEach((h,i) => {
+        h.tabIndex = -1;
+        const link = node('button');
+        link.type = 'button';
+        link.append(node('span','',String(i+1).padStart(2,'0')),node('span','',h.textContent));
+        link.onclick = () => {
+          picker.open = false;
+          h.focus({preventScroll:true});
+          h.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+        };
+        links.append(link);
+      });
+      picker.onkeydown = e => {
+        if (e.key !== 'Escape' || !picker.open) return;
+        e.preventDefault();
+        e.stopPropagation();
+        picker.open = false;
+        cover.focus();
+      };
+      chapters.prepend(picker);
+    }
     more.hidden = !entry;
     more.onclick = null;
     more.replaceChildren();
@@ -315,6 +353,7 @@ export function storyReader(detail, node, icon) {
     const count = Math.max(paragraphs.length, images.length, entry.slideTitles.trim() ? titles.length : 0,
       entry.checks ? 3 : entry.process ? 2 : 0);
     story.hidden = !count;
+    story.dataset.project = entry.id;
     play.hidden = false;
     for (let i = 0; i < count; i++) {
       const panel = node('article', 'slide');
@@ -334,6 +373,7 @@ export function storyReader(detail, node, icon) {
         panel.append(img);
       } else if (i === 1 && entry.process) panel.append(graphic(entry.process, 'flow'));
       else if (i === 2 && entry.checks) panel.append(graphic(entry.checks, 'checks'));
+      else if (i > 2) addScene(panel, entry.id, titles[i], node);
       if (!panel.childElementCount) continue;
       const index = slides.length;
       const dot = node('button');
@@ -376,7 +416,7 @@ function renderExperience(root, entry, node, icon) {
   }
   if (entry.id === 'homelab') {
     title('Inside my homelab');
-    root.append(node('p', '', 'Select a component to follow the two separate paths.'));
+    root.append(node('p', '', 'Replay a lab test, then select a node to inspect its role.'));
     const map = node('div', 'lab-map');
     root.append(map);
     const parts = [
@@ -394,14 +434,19 @@ function renderExperience(root, entry, node, icon) {
     });
     paths.children[3].before(node('small', '', 'Monitoring'));
     paths.prepend(node('small', '', 'Remote access'));
+    traceLab(map,node);
+  } else if (entry.id === 'soc') {
+    title('Would you escalate?');
+    investigate(root,node);
   } else if (entry.id === 'lta') {
-    title('Behind the access review');
+    title('From AWS to a diagram');
+    root.append(node('p','','Follow the steps I used to turn cloud records into a map my team could review.'));
     const view = node('div');
     root.append(view);
-    choices(view, ['Before', 'First test', 'After'], i => [
-      ['One case per account', 'A reviewer needed a separate case for each account. I wanted a single spreadsheet upload to create the cases while keeping each review independent.'],
-      ['An unexpected permission error', 'The workflow could read the input, but creating cases failed. I checked the input and workflow with support and found that the role needed a separate permission for that action.'],
-      ['100 accounts → 100 cases', 'In my test, the workflow checked required fields and processed valid rows in groups of ten. I checked the final case count against the input.']
+    choices(view, ['Collect', 'Model', 'Review'], i => [
+      ['Start with a system I know', 'I built a small AWS environment with a database, queue, notifications and logging. I ran a read-only Python collector and checked its output against what I had created.'],
+      ['Leave unknowns visible', 'I organised the records into a structured inventory. My prompts required the AI to flag missing evidence. A database missing from the results might simply be outside the collector’s permissions.'],
+      ['Try a real project account', 'With permission, I ran the script on one AWS project account and generated a second diagram. The next check was for the project team to compare it with its own architecture records.']
     ][i], 'switches');
   } else if (entry.id === 'sundrop-farm') {
     title('Try Sundrop Farm');
@@ -804,4 +849,62 @@ export function timelineArt() {
     draw(t);
     c.restore();
   };
+}
+
+// Match the story rather than the slide position so edits and reordering
+// never pair a new topic with the previous slide’s illustration.
+const scenesByProject = new Map([
+  ['homelab',new Map([
+    ['Could I undo a change?', ['terminal','Snapshot test','Baseline','Saved','Test file','Created','After reset','File absent']],
+    ['What could I see?', ['','Wazuh · Collection','Windows','Laptop agent','Ubuntu','Host events','Lab VM','Separate']],
+    ['Two kinds of history.', ['metric','Days of indexed alerts','30']]
+  ])],
+  ['lta',new Map([
+    ['Would the disk boot?', ['terminal caution','Cross-cloud test','Disk export','Complete','Transfer','Complete','Kernel check','Failed']],
+    ['Eight checks passed.', ['metric','Azure recovery checks','8/8']],
+    ['What needed fixing first?', ['','Review plan','Assess','Likelihood × impact','Prioritise','Risk and effort','Propose','Three phases']],
+    ['A finding disappeared.', ['','Check coverage','First export','Finding present','Second export','Rule omitted','Resolution','Unconfirmed']]
+  ])],
+  ['revenue-radar',new Map([
+    ['Two amounts. One bill.', ['receipt','Example invoice','Invoice total','$800','Already paid','−$500','Balance due','$300']],
+    ['Three actions for today.', ['','Example priorities','01','Follow up on payment','02','Reply to a client','03','Confirm a deadline']]
+  ])],
+  ['aws',new Map([
+    ['A shopper asks.', ['terminal','Product lookup','API Gateway','Request','Lambda','Read record','DynamoDB','Product data']],
+    ['A photo arrives.', ['','Image workflow','S3','Photo uploaded','Lambda','Watermark applied','Output','Marked image']],
+    ['What did the user feel?', ['chat','Future test','CloudWatch','When did health change?','Browser','When did requests slow down?']]
+  ])],
+  ['soc',new Map([
+    ['Was that really you?', ['chat','Simulated exchange','Analyst','Did you just sign in?','Account owner','No, that wasn’t me.']],
+    ['Pass the evidence on.', ['terminal caution','Sample handover','Sign-in','New device','Owner','Denied','Decision','Escalate']]
+  ])],
+  ['security-lab',new Map([
+    ['A classroom example.', ['','Worksheet permissions','Student','Read only','Teacher','Read and edit']]
+  ])],
+  ['sundrop-farm',new Map([
+    ['Centre or corner?', ['field','Energy to plant']],
+    ['The last day for corn.', ['','Growing corn','Day 16','Plant','Four days','Grow','Day 20','Harvest']],
+    ['One radish can save you.', ['receipt','Farm ledger','Day 19','$98','After planting','$96','Day 20','$100']]
+  ])]
+]);
+
+function addScene(panel, id, title, node) {
+  const scene = scenesByProject.get(id)?.get(title);
+  if (!scene) return;
+  const [kind, label, ...lines] = scene;
+  const art = node('div','slide-art '+kind);
+  if (kind==='metric') art.append(node('strong','art-value',lines[0]));
+  art.append(node('small','',label));
+  if (kind==='field') {
+    const grid = node('div','field-grid');
+    grid.setAttribute('aria-hidden','true');
+    for(let i=0;i<25;i++) grid.append(node('span','',i===0?'5':i===12?'1':''));
+    art.append(grid);
+  }
+  for(let i=0; i+1<lines.length; i+=2) {
+    const row = node('div','art-line');
+    row.append(node('span','',lines[i]),node('strong','',lines[i+1]));
+    art.append(row);
+  }
+  panel.append(art);
 }

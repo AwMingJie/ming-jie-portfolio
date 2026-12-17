@@ -1,4 +1,5 @@
 import * as reader from './content.js';
+import { enhanceProfile } from './profile.js';
 import { storyReader, timelineArt } from './story.js';
 
 (function () {
@@ -195,6 +196,7 @@ import { storyReader, timelineArt } from './story.js';
 
   function workCard(entry, index) {
     const card = node('article', 'work-card');
+    card.dataset.entryId = entry.id;
     const open = node('button', 'card-open');
     open.type = 'button';
     open.setAttribute('aria-haspopup', 'dialog');
@@ -772,6 +774,7 @@ import { storyReader, timelineArt } from './story.js';
       if (new URLSearchParams(location.search).get('view') === 'timeline') return renderJourney(data.profile);
       renderProfile(data.profile);
       renderWork();
+      enhanceProfile(data);
       trackSections();
       window.addEventListener('hashchange', followRoute);
       followRoute();
@@ -880,8 +883,8 @@ function animateDesk(image) {
   }
   function draw(t) {
     c.drawImage(image,0,0);
-    fan(t);
-    hair(t);
+    fan(wind);
+    hair(wind);
     c.fillStyle = '#fdfdfd';
     c.fillRect(94,604,112,157);
     for (let i=0;i<2;i++) {
@@ -910,19 +913,91 @@ function animateDesk(image) {
     stroke('M762 809 Q737 814 715 '+(849-d)+' Q715 '+(877-d)+' 745 '+(859-d)+' L775 836 Q822 876 848 850',13,ink,'white');
     // A quick blink behind the glasses.
     const blink = Math.max(0,1-Math.abs(t%4.7-4.45)*10);
-    if (blink>0) for (const [x,y] of [[619,402],[719,380]]) {
+    for (const [x,y] of [[619,402],[719,380]]) {
       c.fillStyle='#fff';
-      c.fillRect(x-16,y-19,32,38);
+      c.fillRect(x-18,y-20,36,41);
       c.beginPath();
-      c.ellipse(x,y,11+blink*3,16-13*blink,-.36,0,Math.PI*2);
+      c.ellipse(x+lookX,y+lookY,11+blink*3,16-13*blink,-.36,0,Math.PI*2);
       c.fillStyle=ink;
       c.fill();
     }
+    if (t < awakeUntil) {
+      const open = Math.min(1,(awakeUntil-t)*4);
+      for (const [x,y] of [[983,878],[1047,867]]) {
+        c.fillStyle='white';
+        c.beginPath(); c.ellipse(x,y,23,15,0,0,Math.PI*2); c.fill();
+        c.fillStyle=ink;
+        c.beginPath(); c.ellipse(x,y,11,4+open*10,0,0,Math.PI*2); c.fill();
+        c.fillStyle='white';
+        c.beginPath(); c.arc(x-3,y-5,3,0,Math.PI*2); c.fill();
+      }
+      c.save();
+      c.translate(1160,655+15*Math.sin(6*t));
+      stroke('M0 40 Q-65 -4 -28 -26 Q-11 -35 0 -10 Q18 -40 37 -21 Q62 3 0 40',5,ink,'#ff8099');
+      c.restore();
+    }
+    if (t<refillUntil) {
+      const fill=Math.min(1,(t+2.6-refillUntil)*1.4);
+      c.fillStyle='#fcfcfd';
+      c.beginPath(); c.ellipse(164,801,54,14,0,0,Math.PI*2); c.fill();
+      c.beginPath(); c.ellipse(164,804-fill*3,45+fill*6,5+fill*7,0,0,Math.PI*2);
+      c.fillStyle='#552b1d'; c.fill();
+      c.save();
+      c.translate(161,848);
+      c.scale(1,Math.min(1,(refillUntil-t)*3,(t+2.6-refillUntil)*3));
+      stroke('M0 39 Q-56 -9 -22 -23 Q-9 -29 0 -10 Q21 -40 33 -15 Q46 1 0 39',4,'#244df5','#244df5');
+      c.restore();
+    }
+    if (t<flightUntil) {
+      const u=1-(flightUntil-t)/1.8;
+      c.fillStyle='#fdfdfd';
+      c.fillRect(1221,145,224,174);
+      c.save();
+      c.translate(1332+660*Math.sin(u*Math.PI*2),240-158*Math.sin(u*Math.PI));
+      c.rotate(-Math.sin(u*Math.PI)*.35);
+      stroke('M-96 -3 L93 -65 L27 63 L-6 38 L-36 65 L-45 19 Z M-45 19 L93 -65 L-6 38 L-36 65',14,'#174bfb','#fff');
+      c.restore();
+    }
+    if (document.documentElement.hasAttribute('data-night')) evening(t);
   }
+  function evening(t) {
+    c.save();
+    c.globalCompositeOperation='multiply';
+    const sky=c.createLinearGradient(0,0,0,1024);
+    sky.addColorStop(0,'#8996d6'); sky.addColorStop(.85,'#ffd9b9'); sky.addColorStop(1,'#ddbaab');
+    c.fillStyle=sky; c.fillRect(0,0,1536,1024);
+    c.globalCompositeOperation='source-over';
+    // A miniature skyline in the negative space above the books.
+    for (let i=0;i<7;i++) {
+      const x=1130+60*i, h=[104,139,88,180,161,97,206][i];
+      c.fillStyle='#3b498f88'; c.fillRect(x,716-h,54,h);
+      for (let w=0;w<2;w++) for (let y=728-h;y<705;y+=27) {
+        if ((x+y+2*w)%4<2) { c.fillStyle='#fff3cb'; c.fillRect(x+w*21+9,y,12,14); }
+      }
+    }
+    c.fillStyle='#626ba4'; c.fillRect(1128,715,408,12);
+    stroke('M1356 752 L1463 625 L1378 520',21,ink);
+    stroke('M1297 761 L1310 743 L1414 743 L1427 761Z',9,ink,'#ffbb6b');
+    stroke('M1240 588 L1318 491 Q1348 470 1389 520 L1401 568 L1362 630 Z',10,ink,'#ffbb6b');
+    c.globalCompositeOperation='screen';
+    function glow(x,y,r,color) {
+      const g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,color); g.addColorStop(1,'transparent');
+      c.fillStyle=g; c.fillRect(x-r,y-r,r*2,r*2);
+    }
+    glow(1270,633,340,'#ffb848ba');
+    glow(600,573,310,'#86caff65');
+    glow(545,663,104,'#fffabb99');
+    for (let i=0;i<8;i++) glow(45+198*i,55+(i%3)*39,9+3*Math.sin(i+t*2),'white');
+    c.restore();
+  }
+  let wind=0, speed=1, lookX=0, lookY=0, awakeUntil=0, refillUntil=0, flightUntil=0;
   let frame, visible=false, paused=false, time=0, last=0;
   function tick(now) {
     if (now-last>=32) {
-      time+=Math.min(60,now-last)/1000;
+      const delta=Math.min(60,now-last)/1000;
+      time+=delta;
+      wind+=delta*speed;
       last=now;
       draw(time);
     }
@@ -930,19 +1005,51 @@ function animateDesk(image) {
   }
   function sync() {
     cancelAnimationFrame(frame);
-    image.hidden=!motion.matches;
-    toggle.hidden=motion.matches;
-    toggle.title=paused ? 'Play desk animation' : 'Pause desk animation';
-    toggle.setAttribute('aria-label',toggle.title);
+    image.hidden=true;
+    toggle.disabled=motion.matches;
+    toggle.setAttribute('aria-label',motion.matches ? 'Desk illustration' : paused ? 'Play desk animation' : 'Pause desk animation');
+    toggle.title=motion.matches ? 'Desk illustration' : paused ? 'Play desk animation' : 'Pause desk animation, or try the cat (C), fan (F), mug (M) or plane (P)';
     if (visible && !paused && !document.hidden && !motion.matches && !document.querySelector('dialog[open]')) {
       last=performance.now();
       frame=requestAnimationFrame(tick);
     }
   }
   draw(0);
-  toggle.onclick=()=>{ paused=!paused; sync(); };
+  function point(e) {
+    const rect=canvas.getBoundingClientRect();
+    const scale=Math.min(rect.width/1536,rect.height/1024);
+    return [768+(e.clientX-rect.left-rect.width/2)/scale,512+(e.clientY-rect.top-rect.height/2)/scale];
+  }
+  const clamp=n=>Math.max(-1,Math.min(1,n));
+  window.addEventListener('pointermove', e=>{
+    if (!visible || paused || motion.matches) return;
+    const [x,y]=point(e);
+    lookX=clamp((x-700)/500)*10;
+    lookY=clamp((y-400)/390)*9;
+  },{passive:true});
+  toggle.onclick=e=>{
+    const [x,y]=point(e);
+    if (motion.matches) return;
+    if (!paused && e.detail && x<275 && y>325 && y<680) speed=speed===1 ? 1.8 : speed===1.8 ? .4 : 1;
+    else if (!paused && e.detail && x<280 && y>=680) refillUntil=time+2.6;
+    else if (!paused && e.detail && x>875 && x<1255 && y>685) awakeUntil=time+2.4;
+    else if (!paused && e.detail && x>1120 && y<419) flightUntil=time+1.8;
+    else { paused=!paused; sync(); }
+  };
+  toggle.setAttribute('aria-keyshortcuts','C F M P');
+  toggle.addEventListener('keydown',event=>{
+    if (paused || motion.matches || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    switch (event.key.toLowerCase()) {
+      case 'f': speed=speed===1 ? 1.8 : speed===1.8 ? .4 : 1; break;
+      case 'm': refillUntil=time+2.6; break;
+      case 'c': awakeUntil=time+2.4; break;
+      case 'p': flightUntil=time+1.8; break;
+    }
+  });
+  new MutationObserver(()=>draw(time)).observe(document.documentElement,{attributes:true,attributeFilter:['data-night']});
   new IntersectionObserver(([entry])=>{ visible=entry.isIntersecting; sync(); }).observe(toggle);
-  new MutationObserver(sync).observe(document.querySelector('.detail'),{attributes:true,attributeFilter:['open']});
+  const dialogs=new MutationObserver(sync);
+  for (const dialog of document.querySelectorAll('dialog')) dialogs.observe(dialog,{attributes:true,attributeFilter:['open']});
   document.addEventListener('visibilitychange',sync);
   motion.addEventListener('change',sync);
   sync();
