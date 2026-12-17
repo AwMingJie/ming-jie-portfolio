@@ -2,7 +2,7 @@
 export const imagePath = /^\/(?:assets|uploads)\/[\w-]+\.(?:webp|png|jpg|jpeg|gif)$/i;
 const profileFields = {
   name: 100, preferredName: 50, headline: 160, bio: 500, about: 5000, availability: 100,
-  education: 1200, skills: 600, foundations: 1800,
+  education: 1200, skills: 600, foundations: 1800, exploring: 500,
   location: 150, email: 254, github: 2048, linkedin: 2048, resume: 2048, avatar: 2048
 };
 const entryFields = {
@@ -11,7 +11,7 @@ const entryFields = {
   process: 180, checks: 210, takeaway: 400, notes: 5000
 };
 const socialHosts = { github: 'github.com', linkedin: 'linkedin.com' };
-const secretParam = /^(?:access_token|token|private_token|password|secret|api[_-]?key|auth|signature|sig|x-amz-.+|x-goog-.+)$/i;
+const secretParam = /^(?:(?:access|refresh|id|private)[_-]?token|token|password|(?:client[_-]?)?secret|code[_-]?verifier|api[_-]?key|auth(?:orization)?|signature|sig|x-amz-.+|x-goog-.+)$/i;
 
 export function linkUrl(value, field) {
   if (typeof value !== 'string' || !/^https:\/\/[^/]/i.test(value) || /[\s\\\x00-\x1f\x7f]/.test(value)) return '';
@@ -20,8 +20,12 @@ export function linkUrl(value, field) {
     if (url.protocol !== 'https:' || url.username || url.password) return '';
     const host = socialHosts[field];
     if (host && (url.port || (url.hostname !== host && !url.hostname.endsWith('.' + host)))) return '';
-    const params = [...url.searchParams.keys(), ...new URLSearchParams(url.hash.slice(1)).keys()];
-    if (params.some(key => secretParam.test(key))) return '';
+    // Shared links may include credentials after a client-side route.
+    for (const part of [url.search.slice(1), ...url.hash.slice(1).split('?')]) {
+      for (const key of new URLSearchParams(part).keys()) {
+        if (secretParam.test(key.trim())) return '';
+      }
+    }
     return url.href;
   } catch { return ''; }
 }
@@ -95,7 +99,7 @@ export function normalize(source, publicOnly = false) {
 export function publicModel(source) {
   const model = normalize(source, true);
   // Guard against accidental pastes. This is not a general secret detector.
-  if (/github_pat_[\w]{20,}|gh[pousr]_[a-zA-Z0-9]{25,}|-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|AKIA[A-Z0-9]{16}/.test(JSON.stringify(model))) {
+  if (/github_pat_[\w]{20,}|gh[pousr]_[a-zA-Z0-9]{25,}|(?:glpat-|sk-proj-)[\w-]{20,}|-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|(?:AKIA|ASIA)[A-Z0-9]{16}/.test(JSON.stringify(model))) {
     throw new Error('Remove the possible secret from public content before publishing.');
   }
   return model;

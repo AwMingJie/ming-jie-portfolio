@@ -1,5 +1,5 @@
 import * as reader from './content.js';
-import { storyReader } from './story.js';
+import { storyReader, timelineArt } from './story.js';
 
 (function () {
   'use strict';
@@ -143,10 +143,12 @@ import { storyReader } from './story.js';
     const skills = (profile.skills || '').split(',').map(s => s.trim()).filter(Boolean);
     $('.skills').replaceChildren(...skills.map(skill => node('li', '', skill)));
     $('.skills').hidden = !skills.length;
-    const about = Boolean(profile.headline || profile.about || profile.location || skills.length);
+    const about = Boolean(profile.headline || profile.about || profile.location || profile.exploring || skills.length);
     $('#about').hidden = $('.site-nav a[href="#about"]').hidden = !about;
     showText('.about h3', profile.headline);
     showText('.about-copy', profile.about);
+    $('.now').hidden = !profile.exploring;
+    showText('.now p', profile.exploring);
     showText('.location', profile.location);
     if (profile.location) $('.location').prepend(icon('pin'));
 
@@ -223,21 +225,336 @@ import { storyReader } from './story.js';
     return card;
   }
 
+  const album = $('.album');
+  const strip = $('.album-track');
+  const viewport = $('.album-window');
+  const [albumPlay, back, forward] = album.querySelectorAll('button');
+  back.append(icon('prev'));
+  forward.append(icon('next'));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let loop, distance = 0, paused = false, onscreen = false;
+  const speed = 44; // CSS pixels per second, independent of frame rate
+
+  function freezeAlbum() {
+    if (!loop) return;
+    const position = (loop.currentTime * speed / 1000) % distance;
+    loop.cancel();
+    loop = null;
+    viewport.scrollLeft = position;
+  }
+  function syncAlbum() {
+    const active = !paused && !reduced.matches;
+    albumPlay.hidden = reduced.matches || !distance;
+    back.hidden = forward.hidden = !distance;
+    albumPlay.setAttribute('aria-label', active ? 'Pause photos' : 'Play photos');
+    albumPlay.replaceChildren(icon(active ? 'pause' : 'play'));
+    if (!active || !distance) return freezeAlbum();
+    if (!onscreen || document.hidden || detail.open) return loop?.pause();
+    if (loop) return loop.play();
+    const position = viewport.scrollLeft % distance;
+    viewport.scrollLeft = 0;
+    loop = strip.animate([{transform:'translateX(0)'}, {transform:'translateX(-' + distance + 'px)'}],
+      { duration: distance / speed * 1000, iterations: Infinity, easing: 'linear' });
+    loop.currentTime = position / speed * 1000;
+  }
+  function updateAlbum() {
+    freezeAlbum();
+    strip.querySelectorAll('[data-copy]').forEach(el => el.remove());
+    const tiles = [...strip.children];
+    distance = 0;
+    if (tiles.length > 1 && viewport.clientWidth && strip.scrollWidth > viewport.clientWidth) {
+      // A second run of the same tiles makes the final frame match the first.
+      for (const tile of tiles) {
+        const copy = tile.cloneNode(true);
+        copy.dataset.copy = '';
+        copy.tabIndex = -1;
+        copy.setAttribute('aria-hidden', 'true');
+        copy.onclick = tile.onclick;
+        strip.append(copy);
+      }
+      distance = strip.children[tiles.length].getBoundingClientRect().left - tiles[0].getBoundingClientRect().left;
+    }
+    syncAlbum();
+  }
+  function pauseAlbum() { paused = true; syncAlbum(); }
+  function turnPage(direction) {
+    pauseAlbum();
+    if (!distance) return;
+    const step = strip.children[1].offsetLeft - strip.firstChild.offsetLeft;
+    let x = viewport.scrollLeft;
+    if (x < step && direction < 0) x += distance;
+    if (x >= distance && direction > 0) x -= distance;
+    viewport.scrollLeft = x;
+    viewport.scrollTo({ left: x + direction * step, behavior: reduced.matches ? 'instant' : 'smooth' });
+  }
+  albumPlay.onclick = () => { paused = !paused; syncAlbum(); };
+  back.onclick = () => turnPage(-1);
+  forward.onclick = () => turnPage(1);
+  new ResizeObserver(updateAlbum).observe(viewport);
+  new IntersectionObserver(([e]) => { onscreen = e.isIntersecting; syncAlbum(); }).observe(viewport);
+  document.addEventListener('visibilitychange', syncAlbum);
+  detail.addEventListener('close', syncAlbum);
+  reduced.addEventListener('change', syncAlbum);
+  let touchOrigin;
+  viewport.addEventListener('touchstart', e => { touchOrigin = e.touches[0]; }, { passive: true });
+  viewport.addEventListener('touchmove', e => {
+    if (!touchOrigin || paused) return;
+    const dx = Math.abs(e.touches[0].clientX - touchOrigin.clientX);
+    const dy = Math.abs(e.touches[0].clientY - touchOrigin.clientY);
+    if (dx > Math.max(6,dy)) pauseAlbum();
+  }, { passive: true });
+  viewport.addEventListener('focusin', e => {
+    if (!e.target.matches(':focus-visible')) return;
+    pauseAlbum();
+    e.target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  });
+  viewport.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) pauseAlbum(); }, { passive: true });
+
+  function renderAlbum(items) {
+    freezeAlbum();
+    strip.replaceChildren();
+    const events = items.filter(item => item.category === 'Event');
+    // Show one photo from each event before moving to the next round.
+    const count = events.reduce((max, item) => Math.max(max, item.images.length), 0);
+    for (let i = 0; i < count; i++) {
+      for (const entry of events) {
+        const path = entry.images[i];
+        if (!path || path.startsWith('/assets/highlight-')) continue;
+        const tile = node('button', 'album-photo');
+        tile.type = 'button';
+        tile.setAttribute('aria-haspopup', 'dialog');
+        tile.setAttribute('aria-label', `View ${entry.title}, photo ${i + 1} of ${entry.images.length}`);
+        const img = node('img');
+        img.loading = 'lazy';
+        img.alt = '';
+        img.onerror = () => {
+          tile.remove();
+          album.hidden = !strip.childElementCount;
+          updateAlbum();
+        };
+        img.src = store.assetUrl(path);
+        tile.append(img, node('span', '', entry.title));
+        tile.onclick = () => {
+          history.pushState({ fromPortfolio: true }, '', route(entry));
+          openDetail(entry, i);
+        };
+        strip.append(tile);
+      }
+    }
+    album.hidden = !strip.childElementCount;
+    strip.scrollLeft = 0;
+    updateAlbum();
+  }
+
+  function yearOf(entry) {
+    return entry.date.match(/\b(?:19|20)\d{2}\b/)?.[0];
+  }
+  function renderJourney(profile) {
+    document.title = 'My timeline — ' + profile.name;
+    document.body.classList.add('timeline-page');
+    header.hidden = true;
+    $('.site-footer').hidden = true;
+    const main = $('main');
+    const bar = node('nav','journey-nav');
+    bar.setAttribute('aria-label','Timeline navigation');
+    const home = node('a','journey-home','Portfolio');
+    home.href = './index.html#highlights';
+    home.prepend(icon('prev'));
+    const years = node('div','journey-years');
+    const meter = node('progress');
+    meter.max = 1;
+    meter.setAttribute('aria-label','Timeline progress');
+    bar.append(home,years,meter);
+    const intro = node('section','journey-intro');
+    intro.append(node('p','',profile.name),node('h1','','My timeline'),node('span','','From school badminton to cloud security at LTA.'));
+
+    const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+    function order(entry) {
+      const month = months.findIndex(m => entry.date.includes(m));
+      const day = Number(entry.date.match(/^(\d{1,2})\s+[A-Za-z]/)?.[1] || 0);
+      return Number(yearOf(entry))*10000 + (month + 1)*100 + day;
+    }
+    const items = entries.filter(yearOf).sort((a,b) => order(a)-order(b));
+    const links = new Map();
+    const scenes = [];
+    const journey = node('div','journey');
+    const stage = node('div','journey-stage');
+    const art = timelineArt();
+    journey.append(stage);
+    for (const [i, item] of items.entries()) {
+      const year = yearOf(item);
+      const scene = node('article','milestone');
+      let marker;
+      if (!links.has(year)) {
+        marker = node('div','year-anchor');
+        marker.id = 'year-' + year;
+        const a = node('a','',year);
+        a.href = '#' + marker.id;
+        years.append(a);
+        links.set(year,a);
+      }
+      const panel = node('div','moment');
+      const copy = node('div','moment-copy');
+      const photo = node('img','moment-image');
+      photo.src = store.assetUrl(item.images[0] || '/assets/hero.webp');
+      photo.loading = 'eager';
+      photo.alt = '';
+      photo.onerror = () => { photo.hidden = true; };
+      const read = node('a','moment-read','Read more');
+      read.setAttribute('aria-label','Read more about ' + item.title);
+      read.href = './index.html' + route(item);
+      read.append(icon('arrow'));
+      copy.append(node('p','moment-date',item.date + '  ·  ' + item.category),
+        node('h2','',item.title),node('p','moment-text',item.summary),read);
+      const print = node('figure','photo-print');
+      const caption = node('figcaption');
+      caption.append(node('span','',year),node('span','',String(i+1).padStart(2,'0') + ' / ' + items.length));
+      const matte = node('div','photo-matte');
+      matte.append(photo);
+      print.append(matte,caption);
+      const slot = node('div','photo-slot');
+      slot.append(print);
+      panel.append(copy,slot);
+      scene.append(panel);
+      stage.append(scene);
+      scenes.push({ scene, panel, copy, print, marker, year, slot, photo, id:item.id });
+    }
+    const end = node('a','journey-end','Explore my work');
+    end.href = './index.html#work';
+    end.append(icon('arrow'));
+    main.replaceChildren(bar,intro,journey,end);
+    if (links.size) {
+      const start = node('a','journey-start','Scroll to explore');
+      start.href = links.values().next().value.href;
+      start.append(icon('next'));
+      intro.append(start);
+    }
+    // A single pinned stage keeps both frames in the same perspective.
+    // Every pose comes from scroll distance, including when scrolling backwards.
+    const compact = matchMedia('(max-height: 550px), (max-width: 760px) and (max-height: 700px)');
+    const clamp = x => Math.min(1,Math.max(0,x));
+    function ease(x) {
+      const p = clamp(x);
+      return p*p*(3 - 2*p);
+    }
+    let frame, active, step, motion;
+    function layout() {
+      // Measure in the pinned layout so static reading margins do not count as content.
+      journey.classList.add('pinned');
+      const available = stage.clientHeight;
+      motion = !reduced.matches && !compact.matches &&
+        scenes.every(({panel}) => panel.scrollHeight <= available);
+      journey.classList.toggle('pinned',motion);
+      step = Math.round(innerHeight * 1.06);
+      journey.style.height = motion ? (stage.offsetHeight + step * Math.max(0, scenes.length - .62)) + 'px' : '';
+      scenes.forEach(({scene,marker,copy,print},i) => {
+        if (marker) {
+          marker.style.top = motion ? i * step + 'px' : '';
+          if (motion) journey.append(marker);
+          else scene.before(marker);
+        }
+        if (!motion) {
+          scene.inert = false;
+          for (const el of [scene,copy,print]) el.removeAttribute('style');
+        }
+      });
+      paint();
+    }
+    function pose(item, delta) {
+      const {scene,copy,print} = item;
+      const away = Math.abs(delta);
+      const hidden = away >= 1;
+      if (hidden && scene.style.visibility === 'hidden') return;
+      scene.style.visibility = hidden ? 'hidden' : 'visible';
+      if (scene.inert !== (away > .5)) scene.inert = away > .5;
+      if (hidden) return;
+      const leaving = delta >= 0;
+      const slide = ease((away - .12) / .76);
+      const fade = leaving ? ease((away - .16) / .32) : ease((away - .18) / .42);
+      scene.style.zIndex = leaving ? '2' : '1';
+      copy.style.opacity = 1 - fade;
+      copy.style.transform = 'translate3d(0,' + (leaving ? -48 : 42) * fade + 'px,0)';
+      // Close around the bottom edge, bank sideways and arc down over the next print.
+      const fold = leaving ? ease((away - .30)/.48) : 0;
+      const turn = leaving ? ease((away - .32)/.56) : 0;
+      const x = leaving ? -10*Math.sin(turn*Math.PI) - 8*turn : -6*slide;
+      const y = leaving ? 92*turn*turn - 7*Math.sin(turn*Math.PI) : 32*slide;
+      const scale = leaving ? 1 - .23*turn : 1 - .32*slide;
+      const roll = leaving ? 98*turn : -24*slide;
+      const tilt = leaving ? 78*fold : 26*slide;
+      print.style.opacity = 1 - (leaving ? ease((away-.55)/.31) : ease((away-.48)/.38));
+      print.style.transform = 'perspective(1400px) translate3d(' + x + '%,' + y +
+        '%,0) rotateZ(' + roll + 'deg) rotateY(' + (leaving ? 24*turn : -12*slide) +
+        'deg) rotateX(' + tilt + 'deg) scale(' + scale + ')';
+    }
+    function paint() {
+      frame = 0;
+      const top = journey.getBoundingClientRect().top;
+      const offset = bar.offsetHeight - top;
+      const position = Math.max(0,Math.min(scenes.length-.001, offset/step));
+      let year;
+      if (motion) {
+        const start = ease(1 + offset / (innerHeight * .65));
+        intro.style.opacity = 1 - ease((scrollY - 10) / Math.max(1,intro.offsetHeight*.85));
+        year = scenes[Math.min(scenes.length-1,Math.round(position))]?.year;
+        const index = Math.floor(position);
+        const last = index === scenes.length - 1;
+        art(scenes[index], last ? (position-index)*1.95 : position-index);
+        for (const [i,item] of scenes.entries()) {
+          pose(item,i === 0 && offset < 0 ? -.46*(1-start) : last && i === index ? 0 : position-i);
+        }
+      } else {
+        art(null,0);
+        intro.style.opacity = '';
+        for (const item of scenes) {
+          if (item.scene.getBoundingClientRect().top < innerHeight*.55) year = item.year;
+        }
+      }
+      meter.value = scrollY / Math.max(1,document.documentElement.scrollHeight - innerHeight);
+      if (active !== year) {
+        links.get(active)?.removeAttribute('aria-current');
+        links.get(year)?.setAttribute('aria-current','location');
+        active = year;
+      }
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(paint); }
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('pageshow',schedule);
+    window.addEventListener('resize',layout);
+    reduced.addEventListener('change',layout);
+    document.fonts.ready.then(layout);
+    layout();
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'});
+    paint();
+  }
+
   function renderCollection(filters, container, items) {
+    const news = container === $('.highlight-list');
     function selectCategory(category) {
       for (const button of filters.children) {
         button.setAttribute('aria-pressed', String(button.value === category));
       }
       const visible = items.filter(entry => !category || entry.category === category);
+      if (news) renderAlbum(visible);
       container.replaceChildren(...visible.map(workCard));
     }
     const categories = Object.keys(categoryNames).filter(key =>
       items.some(entry => entry.category === key)
     );
+    if (news) {
+      $('.timeline-link').hidden = !entries.some(yearOf);
+      const covers = items.filter(item => item.category === 'Event' && item.images.length).slice(0,2);
+      $('.timeline-stack').replaceChildren(...covers.map(item => {
+        const img = node('img');
+        img.alt = '';
+        img.src = store.assetUrl(item.images[0]);
+        return img;
+      }));
+    }
     filters.hidden = categories.length < 2;
     filters.replaceChildren();
     for (const category of ['', ...categories]) {
-      const button = node('button', '', categoryNames[category] || 'All');
+      const button = node('button', '', categoryNames[category] || category || 'All');
       button.type = 'button';
       button.value = category;
       button.addEventListener('click', () => selectCategory(category));
@@ -265,12 +582,46 @@ import { storyReader } from './story.js';
   detail.addEventListener('click', event => {
     if (event.target === detail) detail.close();
   });
-  $('.gallery-prev').addEventListener('click', () => showImage(photoIndex - 1));
-  $('.gallery-next').addEventListener('click', () => showImage(photoIndex + 1));
+  function player(button, area, label, ready, advance) {
+    let timer, visible = false, paused = false;
+    function sync() {
+      clearTimeout(timer);
+      const active = !paused && !reduced.matches;
+      button.hidden = reduced.matches || !ready();
+      button.setAttribute('aria-label', (active ? 'Pause ' : 'Play ') + label);
+      button.replaceChildren(icon(active ? 'pause' : 'play'));
+      if (active && visible && !document.hidden && ready()) {
+        timer = setTimeout(() => { if (ready()) advance(); sync(); }, 3900);
+      }
+    }
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); },
+      { threshold: .2 }).observe(area);
+    reduced.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    detail.addEventListener('close', sync);
+    button.onclick = () => { paused = !paused; sync(); };
+    return { sync, pause() { paused = true; sync(); } };
+  }
+  const galleryPlayer = player($('.gallery-play'), gallery, 'gallery',
+    () => detail.open && galleryImages.length > 1, () => showImage(photoIndex + 1));
+  function stepPhoto(direction) {
+    galleryPlayer.pause();
+    showImage(photoIndex + direction);
+  }
+  $('.gallery-prev').onclick = () => stepPhoto(-1);
+  $('.gallery-next').onclick = () => stepPhoto(1);
+  let touch;
+  gallery.addEventListener('touchstart', e => { touch = e.touches[0]; }, { passive: true });
+  gallery.addEventListener('touchend', e => {
+    if (!touch || galleryImages.length < 2) return;
+    const end = e.changedTouches[0], dx = end.clientX - touch.clientX;
+    if (Math.abs(dx) > Math.max(40, Math.abs(end.clientY - touch.clientY))) stepPhoto(dx < 0 ? 1 : -1);
+    touch = null;
+  });
   detail.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || galleryImages.length < 2) return;
-    if (event.key === 'ArrowLeft') showImage(photoIndex - 1);
-    if (event.key === 'ArrowRight') showImage(photoIndex + 1);
+    if (event.key === 'ArrowLeft') stepPhoto(-1);
+    if (event.key === 'ArrowRight') stepPhoto(1);
   });
 
   function showImage(index) {
@@ -280,12 +631,24 @@ import { storyReader } from './story.js';
       photo.removeAttribute('src');
       return;
     }
+    const direction = index < photoIndex ? -1 : 1;
     photoIndex = (index + total) % total;
     const position = `${photoIndex + 1} / ${total}`;
     photo.alt = `${$('#detail-title').textContent} — ${position}`;
+    const previous = photo.complete && photo.naturalWidth && detail.open && total > 1 && !reduced.matches
+      ? photo.cloneNode() : null;
     photo.src = galleryImages[photoIndex];
+    if (previous) {
+      previous.alt = '';
+      previous.className = 'outgoing';
+      gallery.append(previous);
+      previous.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(' + (-direction * 6) + '%)' }],
+        { duration: 350 }).finished.finally(() => previous.remove());
+      photo.animate([{ opacity: .15, transform: 'translateX(' + (direction * 8) + '%) scale(.98)' },
+        { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.22,.61,.36,1)' });
+    }
     $('.gallery-count').textContent = position;
-    for (const control of gallery.querySelectorAll('button, .gallery-count')) {
+    for (const control of gallery.querySelectorAll('.gallery-prev, .gallery-next, .gallery-count')) {
       control.hidden = total < 2;
     }
   }
@@ -293,9 +656,10 @@ import { storyReader } from './story.js';
   photo.addEventListener('error', () => {
     galleryImages.splice(photoIndex, 1);
     showImage(photoIndex);
+    galleryPlayer.sync();
   });
 
-  function openDetail(entry) {
+  function openDetail(entry, initialPhoto = 0) {
     const meta = $('.detail .card-meta');
     meta.replaceChildren(...(entry ? metadata(entry) : []));
     meta.hidden = !entry;
@@ -324,9 +688,11 @@ import { storyReader } from './story.js';
       openDetail(next);
     }, store.assetUrl(next?.images?.[0] || ''));
     galleryImages = isStory ? [] : images;
-    showImage(0);
+    showImage(initialPhoto);
     if (!detail.open) detail.showModal();
     else $('.close-detail').focus({ preventScroll: true });
+    galleryPlayer.sync();
+    syncAlbum();
     detail.scrollTop = 0;
     $('.slides').scrollLeft = 0;
     $('.detail-body').scrollTop = 0;
@@ -364,6 +730,7 @@ import { storyReader } from './story.js';
     try {
       const data = await store.loadPublic();
       entries = data.entries;
+      if (new URLSearchParams(location.search).get('view') === 'timeline') return renderJourney(data.profile);
       renderProfile(data.profile);
       renderWork();
       trackSections();

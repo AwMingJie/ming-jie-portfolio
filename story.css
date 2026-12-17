@@ -137,6 +137,10 @@
 .playing .slide-dots button[aria-pressed=true] span { background: linear-gradient(90deg,var(--blue) 50%,#c7c9d0 50%) right/200% 100%; }
 .project-notes { margin: 2.5rem auto 0; max-width: min(88%, 42rem); }
 .project-notes summary { cursor: pointer; color: var(--blue); font-weight: 650; padding: .7rem; }
+.chapters { counter-reset: chapter; overflow-wrap: anywhere; }
+.chapters section { counter-increment: chapter; border-top: 1px solid var(--line); margin-top: 2.4rem; padding-top: 1.8rem; text-align: left; }
+.chapters h3 { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; line-height: 1.15; text-wrap: balance; }
+.chapters h3::before { display: block; content: counter(chapter, decimal-leading-zero); color: var(--blue); font-size: .92rem; font-weight: 650; letter-spacing: .06em; margin-bottom: .65rem; }
 .project-notes p { text-align: left; font-size: 1.09rem; line-height: 1.65; margin-top: .85rem; white-space: pre-line; color: #373849; }
 .takeaway {
   max-width: min(26ch, 88%);
@@ -173,9 +177,18 @@
   .slide-dots button { width: 1.3rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
-    animation-duration: 220ms;
-    animation-timing-function: cubic-bezier(.2,.65,.35,1);
+  ::view-transition-group(root) { animation-duration: 300ms; }
+  ::view-transition-image-pair(root) { isolation: isolate; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    mix-blend-mode: plus-lighter;
+    animation: project-out 300ms cubic-bezier(.32,0,.22,1) both;
+  }
+  ::view-transition-new(root) { animation-name: project-in; }
+  @keyframes project-out {
+    to { opacity: 0; transform: translateY(-12px); filter: blur(2px); }
+  }
+  @keyframes project-in {
+    from { opacity: 0; transform: translateY(16px); filter: blur(2px); }
   }
   .reading[open] { animation: enter .42s cubic-bezier(.2,.7,.25,1); }
   .reading[open] h2, .reading[open] .story { animation: rise .7s .07s cubic-bezier(.2,.7,.25,1) backwards; }
@@ -220,4 +233,35 @@
 @media (forced-colors: active) {
   .reading .takeaway { color: CanvasText; background: none; }
   .slide-dots button[aria-pressed=true] { outline: 2px solid Highlight; }
+}
+
+/* Optional hands-on sections sit between the slides and reading notes. */
+.experience { width: min(92%, 50rem); margin: 3rem auto; padding: clamp(1rem,4vw,3rem); border-radius: 2rem; background: linear-gradient(145deg,#f4f7ff,#eef0f6); }
+.experience h3 { font-size: clamp(1.65rem,4vw,2.65rem); line-height: 1.1; letter-spacing: -.05em; text-wrap: balance; }
+.experience > p { color: #53576a; margin: .85rem auto 1.5rem; max-width: 32rem; }
+.paths { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .7rem clamp(.85rem,4vw,3rem); }
+.paths small { grid-column: 1/-1; text-align: left; color: #505a73; font-weight: 640; margin-top: .45rem; }
+.paths button { position: relative; padding: 1.4rem .2rem; color: #263048; background: white; border-radius: 1rem; font-size: clamp(.82rem,2vw,1.1rem); font-weight: 640; box-shadow: 0 4px 14px #3539730a; }
+.paths button:not(:nth-child(4n))::after { content: ''; position: absolute; left: 100%; top: 50%; height: 2px; width: clamp(.85rem,4vw,3rem); background: #a3b5ec; }
+.detail .paths button svg { width: 1.75rem; height: 1.75rem; margin: 0 auto .6rem; stroke-width: 1.65; }
+.paths button[aria-pressed=true]::after { background: var(--blue); }
+.paths button[aria-pressed=true]:not(:nth-child(4n))::before { content: ''; position: absolute; top: calc(50% - 2px); left: 100%; z-index: 1; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); animation: travel 1.5s ease-in-out 2; }
+@keyframes travel { to { left: calc(100% + clamp(.85rem,4vw,3rem) - 6px); } }
+.switches { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: 1.4rem 0 .65rem; }
+.switches button { padding: .65rem clamp(.65rem,2vw,1.25rem); border-radius: 2rem; background: white; font-weight: 600; font-size: clamp(.84rem,2vw,1rem); }
+.experience button[aria-pressed=true], .farm .switches:last-child button:first-child { background: var(--blue); color: white; }
+.explanation { text-align: left; margin-top: 1.5rem; padding: 1.5rem; background: #ffffffde; border-radius: 1.3rem; }
+.explanation strong { font-size: 1.3rem; letter-spacing: -.035em; }
+.explanation p { color: #464959; line-height: 1.6; margin-top: .35rem; }
+.experience:has(.farm) { background: linear-gradient(155deg,#fff3cf,#e0f1d9); }
+.farm strong { font-size: 1.15rem; white-space: pre-wrap; }
+.farm p { font-size: .94rem; }
+.plots { width: min(100%, 19rem); margin: 1.2rem auto; display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; }
+.plots button { background: linear-gradient(#dfae78,#d29a62); border-radius: 22%; box-shadow: inset 0 -4px #ad764a; aspect-ratio: 1; font-size: clamp(1.2rem,5vw,1.75rem); }
+.plots button.here { box-shadow: inset 0 0 0 3px var(--blue); }
+.plots button:hover { background: #eac49c; }
+@media(prefers-reduced-motion:no-preference) {
+  .explanation strong { display: block; }
+  .explanation strong, .year-feature { animation: arrive .35s ease-out; }
+  @keyframes arrive { from { opacity: .25; transform: translateY(8px); } }
 }

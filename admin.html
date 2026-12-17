@@ -149,6 +149,9 @@
           <label>Name to use in the greeting
             <input name="preferredName" maxlength="50" placeholder="Given name">
           </label>
+          <label>Currently exploring
+            <textarea name="exploring" rows="3" maxlength="500" placeholder="What are you working on now? Leave blank to hide."></textarea>
+          </label>
           <label>About me
             <textarea name="about" rows="5" maxlength="5000"></textarea>
           </label>
@@ -237,7 +240,8 @@
               <textarea name="takeaway" maxlength="400" rows="3" placeholder="What did you learn?"></textarea>
             </label>
             <label>Additional public notes
-              <textarea name="notes" maxlength="5000" rows="5" placeholder="Context or technical details that appear below the slideshow"></textarea>
+              <textarea name="notes" maxlength="5000" rows="9" placeholder="Context or technical details that appear below the slideshow"></textarea>
+              <small>Start a line with ## and a space to add a section heading. Leave a blank line between paragraphs.</small>
             </label>
           </details>
           <label>Tags

@@ -32,6 +32,12 @@
         <path d="M20 10c0 5.9-8 12-8 12S4 15.9 4 10a8 8 0 1 1 16 0Z"/>
         <circle cx="12" cy="10" r="2.8"/>
       </symbol>
+      <symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M2 20h20"/></symbol>
+      <symbol id="access" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5Z M8 11.5l3 3 5-5"/></symbol>
+      <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5 M12 12v10"/></symbol>
+      <symbol id="devices" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="7" rx="2"/><rect x="2" y="13" width="20" height="7" rx="2"/><path d="M6 7.5h1M6 16.5h1"/></symbol>
+      <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+      <symbol id="archive" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8.5" ry="3"/><path d="M3.5 5v14a8.5 3 0 0 0 17 0V5M3.5 12a8.5 3 0 0 0 17 0"/></symbol>
       <symbol id="menu" viewBox="0 0 24 24">
         <path d="M3 6h18M3 12h18M3 18h18"/>
       </symbol>
@@ -90,7 +96,24 @@
         <div class="work-heading">
           <h2 id="highlights-title">Highlights</h2>
           <div class="filters" role="group" aria-label="Filter highlights" hidden></div>
+          <a class="timeline-link" href="./index.html?view=timeline" hidden>
+            <span class="timeline-stack" aria-hidden="true"></span>
+            <span>My timeline</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><use href="#arrow"/></svg>
+            <svg class="timeline-rays" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round">
+              <path d="M5 16Q5 10 8 4M14 20Q20 12 26 9M19 29Q26 26 32 27"/>
+            </svg>
+          </a>
         </div>
+        <section class="album" aria-label="Event photos" hidden>
+          <div class="album-bar">
+            <h3>In pictures</h3>
+            <button class="album-play" type="button" aria-label="Pause photos"></button>
+            <button type="button" aria-label="Previous photos"></button>
+            <button type="button" aria-label="Next photos"></button>
+          </div>
+          <div class="album-window"><div class="album-track"></div></div>
+        </section>
         <div class="highlight-list" aria-live="polite"></div>
       </section>
 
@@ -99,6 +122,7 @@
         <div class="section-content">
           <h3></h3>
           <p class="about-copy"></p>
+          <aside class="now" hidden><strong>Currently exploring</strong><p></p></aside>
           <ul class="tags skills" aria-label="Skills"></ul>
           <p class="location"></p>
         </div>
@@ -126,6 +150,7 @@
           <img alt="">
           <button type="button" class="gallery-prev" aria-label="Previous image"></button>
           <button type="button" class="gallery-next" aria-label="Next image"></button>
+          <button type="button" class="gallery-play" aria-label="Pause gallery"></button>
           <span class="gallery-count" aria-live="polite" aria-atomic="true"></span>
         </div>
         <div class="detail-copy">
@@ -144,9 +169,10 @@
           </section>
           <p class="detail-description"></p>
           <p class="takeaway" hidden></p>
+          <div class="experience" hidden></div>
           <details class="project-notes" hidden>
             <summary>More about this work</summary>
-            <p></p>
+            <div class="chapters"></div>
           </details>
           <ul class="tags" aria-label="Tags"></ul>
           <div class="detail-links"></div>

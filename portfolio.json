@@ -5,11 +5,12 @@
     "preferredName": "Ming Jie",
     "headline": "Cybersecurity & Digital Forensics student",
     "bio": "I study cybersecurity at Ngee Ann Polytechnic in Singapore. I build cloud systems and run a home lab where I test what my security tools can actually spot.",
-    "about": "I’m specialising in Cloud Security at Ngee Ann Polytechnic, where I expect to graduate in 2027. I’m currently interning with Singapore’s Land Transport Authority.\n\nOne question keeps me busy at home. When I change a file on a Windows machine, what shows up on my Linux server? I built a lab so I could follow events like that from the first log entry to the alert.\n\nOutside the lab, I play badminton and build games in Python. I’m always happy to hear about student projects and cybersecurity collaborations.",
+    "about": "I’m studying Cybersecurity & Digital Forensics at Ngee Ann Polytechnic, specialising in Cloud Security. I expect to graduate in 2027. Right now, I’m a Cloud Enterprise Architecture intern at Singapore’s Land Transport Authority.\n\nI like questions I can test. At home, that might mean disconnecting my remote access client to see whether I can still reach a lab application. At work, it might mean opening two cloud reports side by side to figure out why they tell different stories.\n\nI enjoy explaining what I find. I’ve used a simple file-reading app to explain cloud permissions to colleagues and helped run an online safety workshop at Pathlight School. Both made me think about what the person listening actually needs to know.\n\nAway from the keyboard, I play badminton with Ngee Ann’s recreational club. I also build games in Python and would love to hear from other students working on security projects.",
     "availability": "Cybersecurity intern at LTA",
     "education": "Ngee Ann Polytechnic · Apr 2024 – Present · Expected graduation in 2027\nDiploma in Cybersecurity and Digital Forensics · Cloud Security specialisation · GPA 3.37\nModules include Cybersecurity Operations and Threat Intelligence, Ethical Hacking, Cloud Architecture and Technologies, Cloud Security Tools and Technologies, and Cloud Native Architecture Security.\nWhitley Secondary School · Jan 2020 – Dec 2023 · GCE O-Level",
     "skills": "Python, Bash, JavaScript, C#, AWS, Azure, Linux, Windows, Wazuh, Splunk, Microsoft Sentinel, KQL, Wireshark, Nmap, Palo Alto Firewall, Burp Suite, Docker, Twingate",
     "foundations": "Cloud architecture — EC2, VPC, S3, RDS, Lambda, IAM, CloudWatch, API Gateway, serverless design, monitoring, resilience and cost optimisation.\nSecurity — Network segmentation, encryption, introductory DevSecOps and container security, threat intelligence, vulnerability assessment, incident response and system hardening.\nTeamwork — Technical writing, presentations, collaborative problem-solving and careful review of evidence.",
+    "exploring": "How much history should a home lab keep? I’m exploring how to measure daily log growth and show storage use alongside security alerts in a single dashboard.",
     "location": "Singapore",
     "email": "awmj321@gmail.com",
     "github": "https://github.com/AwMingJie",
@@ -24,14 +25,14 @@
       "category": "Project",
       "date": "Personal",
       "summary": "I built a home lab to monitor Windows and Linux activity with Wazuh and limit remote access to individual services.",
-      "description": "What does a file change look like to an analyst?\n\nI connected Windows to Wazuh on Ubuntu and tested custom alerts.\n\nI used Twingate to restrict remote access to individual services.",
+      "description": "Could I reach my lab over home Wi-Fi with remote access switched off?\n\nI connected my Windows laptop to Wazuh on Ubuntu to study security events.\n\nI isolated my practice apps and tested whether a snapshot could undo my changes.",
       "link": "",
       "repo": "",
-      "slideTitles": "Trace a change.\nTest the alerts.\nControl access.",
-      "process": "File change, Wazuh, Alert",
-      "checks": "Scoped access, Network isolation, Reachability tests",
-      "takeaway": "I could follow a single file change from a Windows machine to an alert in Wazuh.",
-      "notes": "I collected sign-in and firewall events, tested file integrity monitoring and configured log retention and archiving. I checked which services were reachable across network segments.\n\nFor repeatable exercises, I isolated OWASP Juice Shop in Docker and used snapshots to preserve lab states. My design notes also cover a future dashboard for the lab.",
+      "slideTitles": "Two ways in.\nWatch the system.\nStart fresh.",
+      "process": "Endpoint, Wazuh agent, Dashboard",
+      "checks": "Scoped access, Network isolation, Snapshot rollback",
+      "takeaway": "My first access test worked. Then I realised I’d tested the wrong connection.",
+      "notes": "## The connection I forgot to turn off\nI wanted to practise security testing on my own equipment without making the practice apps available to everyone on my home network. I ran OWASP Juice Shop and DVWA in Docker inside a dedicated virtual machine. With Twingate, I could grant access to individual services.\n\nMy first direct connection test succeeded. I still had Twingate connected, so the result couldn’t tell me whether home Wi-Fi alone was enough. I disconnected it and repeated the checks. Neither app was reachable directly from that device. I could still open the apps through Twingate.\n\n## A clean slate I could prove\nEach time I changed the lab, I wanted a way back to a known starting point. I took snapshots at several stages, from the clean machine through to the environment with both apps installed.\n\nI created a disposable file, restored the last snapshot and looked for the file again. It was gone. That small check gave me a repeatable way to test a reset before relying on it during an exercise.\n\n## What a security score leaves out\nOn the monitoring side, I set up Wazuh on Ubuntu, enrolled my Windows laptop and configured collection for Linux sign-ins, firewall events and Docker activity. I kept responses limited to alerts so I could review what each rule picked up.\n\nOne benchmark was written for a different edition of Windows from the one on my laptop. That changed how I read the results. Before treating a failed check as something to fix, I needed to see whether the setting even applied to my machine.\n\n## Where the logs go\nI gave searchable alerts a 30-day retention policy and sent raw JSON events to a separate hard drive. I checked that new records were actually being written there. Keeping those two copies useful means answering two different questions. How long do I need fast searches, and how much history can the drive hold?\n\nThe archive is still on the same computer. My next steps are to measure its growth, set a retention period for raw events and design a dashboard that shows storage use alongside alerts.",
       "images": [
         "/assets/lab.webp"
       ],
@@ -56,8 +57,8 @@
       "slideTitles": "Prioritise risks.\nAutomate reviews.\nStudy detections.",
       "process": "Evidence, Review, Follow-up",
       "checks": "Query logs, Identify behaviour, Map to MITRE ATT&CK",
-      "takeaway": "A useful briefing helps the reader decide what to do next.",
-      "notes": "In LTA’s Information Technology & Cybersecurity Division, I review supporting evidence, prioritise cloud security recommendations and track follow-ups with teams. I turn the results into technical briefings and summaries for decision-makers.\n\nI also experimented with gathering cloud architecture information from test resources and mapping detection logic to MITRE ATT&CK behaviours.",
+      "takeaway": "When two reports disagree, I start by checking what each one counts.",
+      "notes": "## My role at LTA\nI joined the Land Transport Authority in September 2026 as a Cloud Enterprise Architecture intern. In the Information Technology & Cybersecurity Division, I review AWS and Azure recommendations, test ideas in small cloud environments and present my work at weekly briefings.\n\nFor one of my first briefings, I used an app that reads files to explain least privilege. If its job is to read a document, why give it permission to change one? I kept coming back to that example when I started working on access reviews.\n\n## The finding that seemed to disappear\nI was asked to explain why a finding in one of my summaries didn’t appear in a second export. I compared the checks covered by each source. The second export didn’t include the rule behind that finding. It also included other checks outside the scope of my summary.\n\nThat distinction mattered for follow-up. I grouped related items by project team, recorded replies and used a chart alongside the detailed tables so readers could see what still needed attention.\n\n## From one upload to 100 review cases\nI prototyped a low-code workflow for creating individual access reviews from a spreadsheet. It checked the required fields, skipped incomplete rows and processed valid entries in batches of ten. In a test, 100 input accounts produced 100 review cases.\n\nGetting there took some debugging. I traced an access error through the workflow and worked with platform support to understand the permissions required for the operation. The role’s name alone had given me the wrong impression about what it could do.\n\n## Rebuilding a virtual machine\nFor an Azure proof of concept, I used an image in Azure Compute Gallery to recreate a Linux virtual machine in a separate subscription. I had to match the deployment region to the available image version and prepare the supporting network.\n\nAll eight checks I defined for the exercise passed. I documented the design options, access requirements, screenshots and validation results in a 22-page report, then presented the work at our weekly meeting.\n\n## Drawing only what I could verify\nI built a small test environment with a database, a queue, notifications and logging. I wrote Python tooling to collect read-only evidence and used a test role to check what the collector could see. I then used that evidence to generate and review an architecture diagram.\n\nThe most important instruction I gave the model was to flag missing information. If a collector can’t see a resource, the diagram should leave that question open.\n\n## How I think about detection\nI used Kusto Query Language in Microsoft Sentinel to examine logs and map detection logic to behaviours in MITRE ATT&CK. Later, I compared routine cloud health checks with the questions an analyst asks after a suspected incident.\n\nA configuration review might tell me whether logging is enabled. To explain what happened during an incident, I’d still need the records from the relevant time. That difference now shapes how I explain the limits of a check.",
       "images": [
         "/assets/transit.webp"
       ],
@@ -83,7 +84,7 @@
       "process": "Extract, Prioritise, Draft",
       "checks": "Validation, Automated tests, Offline benchmark",
       "takeaway": "One invented invoice amount can ruin an otherwise useful reply.",
-      "notes": "My teammate and I built Revenue Radar at the BUIDL_OPC Hackathon in Singapore. It takes invoices, messages and deadlines, picks three actions and drafts replies.\n\nI built the four-stage backend with FastAPI, Pydantic and OpenAI. Input validation, automated tests and an offline benchmark helped me check that generated replies used the amounts in the original notes.",
+      "notes": "## A founder’s morning\nImagine opening your inbox to an overdue invoice, a client waiting for a reply and a deadline buried in yesterday’s notes. At the BUIDL_OPC Hackathon in Singapore, my teammate and I had six hours to turn that situation into a working assistant.\n\nWe limited the output to three actions. Each needed a reason to be there, so the ranking considered both urgency and the revenue tied to the commitment. A draft reply gave the founder somewhere to start.\n\n## My part of the build\nI built the four-stage Python backend using FastAPI, Pydantic and OpenAI. I validated the input, extracted commitments from the notes, ranked them and generated drafts.\n\nA reply can sound perfectly natural and still quote the wrong amount. I used automated tests and an offline benchmark to compare the output with the original messages. It gave me a way to check factual accuracy separately from how well a reply read.",
       "images": [
         "/assets/radar.webp"
       ],
@@ -108,7 +109,7 @@
       "process": "Load test, CloudWatch, SNS alerts",
       "checks": "Product API, DynamoDB storage, Image watermarking",
       "takeaway": "A failover test showed me how load balancing and scaling work together.",
-      "notes": "I ran a .NET Core 6.0 application on EC2 in a VPC with Elastic Load Balancing and CPU-based Auto Scaling. CloudWatch dashboards tracked CPU usage, network traffic and instance health. SNS delivered alerts.\n\nI exposed REST endpoints through API Gateway and Lambda to store and retrieve product data in DynamoDB. S3 uploads triggered the watermarking function. I documented the architecture decisions using the AWS Well-Architected Framework.",
+      "notes": "## Two ways to put an app under pressure\nFor this coursework I ran a .NET Core 6.0 app on EC2 instances inside an AWS virtual private cloud. A load balancer distributed requests and a CPU-based Auto Scaling policy adjusted capacity.\n\nI tested two situations. During extra traffic, I watched CPU usage and network activity to understand demand. During a server failure, I looked at instance health and how the load balancer handled the remaining servers. CloudWatch brought the measurements together and SNS delivered alerts.\n\n## Following a product upload\nI built REST endpoints with API Gateway and Lambda to store and retrieve product records in DynamoDB. Photos followed a separate route. Uploading an image to S3 triggered a Lambda function to watermark it.\n\nThat separation gave me a useful way to explain the architecture. A product lookup starts with a request from a user. Image processing starts when a file arrives. I documented these design choices using the AWS Well-Architected Framework.",
       "images": [
         "/assets/cloud.webp"
       ],
@@ -135,7 +136,7 @@
       "process": "Collect logs, Correlate events, Check indicators",
       "checks": "Review activity, Record evidence, Decide on escalation",
       "takeaway": "An alert starts the investigation. Evidence guides the response.",
-      "notes": "In our Cybersecurity Operations module, I helped configure monitoring and reviewed threat intelligence feeds for indicators we could compare against the logs. We followed the evidence across sources, documented related activity and rehearsed incident response as a team.",
+      "notes": "## Starting with a lead\nIn our Cybersecurity Operations module, my group set up a security information and event management system to monitor network activity. I helped configure the monitoring and reviewed threat intelligence feeds for indicators we could look for in the logs.\n\nA match gave me a place to start. I had to check what else happened around that time and whether another source supported the same explanation.\n\n## The handover\nWe practised incident response as a team. Explaining a case to someone else forced me to separate what I had actually seen in the logs from what I thought it meant. That made the next decision clearer. Did we have enough evidence to escalate, or was there still a question another check could answer?",
       "images": [
         "/assets/soc.webp"
       ],
@@ -160,7 +161,7 @@
       "process": "Define scope, Test in the lab, Review results",
       "checks": "Observed behaviour, Potential impact, Recommended change",
       "takeaway": "A good report helps the system owner decide what to fix.",
-      "notes": "This coursework covered ethical hacking, simulated wireless penetration testing and server hardening. I identified critical configuration weaknesses in the lab network and documented the potential impact and recommended mitigations. My deliverable was an assessment report.",
+      "notes": "## Working within a defined scope\nMy school provided a simulated Windows Server environment for this assessment. I used Kali Linux and Metasploit to examine network configuration weaknesses in the lab. The coursework also included a separate wireless security exercise.\n\n## Writing for the person responsible for the system\nMy deliverable was an assessment report. For each weakness, I explained the potential impact and paired it with a mitigation. I found it useful to think about the person reading the report after the exercise. Which setting should they review, what could go wrong if it stayed the same, and how would they know the change helped?",
       "images": [
         "/assets/audit.webp"
       ],
@@ -185,7 +186,7 @@
       "process": "Buy seeds, Grow crops, Sell harvests",
       "checks": "10 energy a day, 20 days, $100 target",
       "takeaway": "The most profitable crop is only useful if it ripens in time.",
-      "notes": "In this Python strategy game, players manage Sundrop Farm in Albatross Town. Three crop types compete for a limited budget and space. Each move, seed planted or crop harvested uses one energy point. Players win by finishing day 20 with at least $100.",
+      "notes": "## Making every step cost something\nI built Sundrop Farm as a Python strategy game set in Albatross Town. You have a 5 × 5 plot, three crops to choose from and $20. The goal is to finish day 20 with at least $100 to repay a loan.\n\nWalking costs one energy point, just like planting or harvesting. That puts a price on the layout of the farm. A seed might fit your budget, but can you still reach the crop and harvest it before you run out of energy?\n\n## The last few days\nEach crop has its own price, growing time and return. Early on, there’s time to wait for a bigger harvest. Close to day 20, a cheaper crop that ripens sooner might be the only one that earns anything. That change in strategy is my favourite part of the game.",
       "images": [
         "/assets/farm.webp"
       ],
@@ -202,7 +203,7 @@
       "category": "Training",
       "date": "21 Oct 2026",
       "summary": "I attended a training session on how teams collect and use threat intelligence for operational technology.",
-      "description": "I learned how analysts organise intelligence around specific information needs and use it to inform security decisions.",
+      "description": "We started with the decision an operations team needs to make. That question shapes what analysts collect, how they organise it and which details are worth passing on. I liked having a way to narrow down a broad topic before opening a feed.",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -210,7 +211,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-ot.webp"
+      ],
       "tags": [
         "OT security",
         "Threat intelligence"
@@ -223,7 +226,7 @@
       "category": "Event",
       "date": "15 Oct 2026",
       "summary": "I visited GovWare during Singapore International Cyber Week at the Sands Expo and Convention Centre.",
-      "description": "I visited about 20 security vendors during Singapore International Cyber Week. I was particularly interested in the AI demonstrations and how the tools could help security teams investigate alerts.",
+      "description": "I spent the final day of GovWare with colleagues from LTA and visited around 20 vendors. The AI demonstrations caught my attention. After looking at cloud findings at work, I was curious about a practical question. When a tool flags an alert, what evidence does it show the analyst?",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -231,7 +234,11 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/event-govware-1.webp",
+        "/assets/event-govware-2.webp",
+        "/assets/event-govware-3.webp"
+      ],
       "tags": [
         "Singapore",
         "AI security"
@@ -252,7 +259,10 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/event-intelligence-summit-1.webp",
+        "/assets/event-intelligence-summit-2.webp"
+      ],
       "tags": [
         "Threat intelligence",
         "Third-party risk"
@@ -273,7 +283,11 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/event-aisdc-1.webp",
+        "/assets/event-aisdc-2.webp",
+        "/assets/event-aisdc-3.webp"
+      ],
       "tags": [
         "AWS Kiro",
         "Cloud security",
@@ -287,7 +301,7 @@
       "category": "Training",
       "date": "Sep 2026",
       "summary": "I earned the Security Champion training badge from Amazon Web Services.",
-      "description": "",
+      "description": "I completed the assessment during my first week at LTA. That week I also gave a short briefing on identity and access management, using an app that reads files to show how to limit permissions to the task.",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -295,7 +309,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-champion.webp"
+      ],
       "tags": [
         "AWS",
         "Training badge"
@@ -308,7 +324,7 @@
       "category": "Training",
       "date": "May 2026",
       "summary": "I earned the AWS Academy Graduate training badge in Cloud Security Foundations.",
-      "description": "",
+      "description": "I studied cloud security alongside my AWS architecture coursework. Building a product app gave me a concrete way to think about permissions. A function that watermarks an image and one that retrieves a product record each need access to different data.",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -316,7 +332,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-academy.webp"
+      ],
       "tags": [
         "AWS Academy",
         "Training badge"
@@ -337,7 +355,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-course.webp"
+      ],
       "tags": [],
       "published": true
     },
@@ -347,7 +367,7 @@
       "category": "Award",
       "date": "Nov 2025",
       "summary": "I received this scholarship for academic performance at Ngee Ann Polytechnic.",
-      "description": "",
+      "description": "I received the award during my Cybersecurity & Digital Forensics diploma. That year also took me outside the classroom to Pathlight School, where I helped run a workshop on online safety.",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -355,7 +375,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-scholar.webp"
+      ],
       "tags": [],
       "published": true
     },
@@ -365,7 +387,7 @@
       "category": "Community",
       "date": "22 May 2025",
       "summary": "I helped organise and deliver an online safety workshop for students at Pathlight School.",
-      "description": "I received recognition for helping to organise and deliver this workshop. We discussed the dangers of cyberbullying and ways students can stay safe online.",
+      "description": "We talked about cyberbullying and ways students can stay safe online. Explaining the risks to a school audience made me think about how to put a security idea into everyday language. I received recognition for helping to organise and deliver the session.",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -373,7 +395,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-pathlight.webp"
+      ],
       "tags": [
         "Volunteering",
         "Online safety"
@@ -394,7 +418,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-warehouse.webp"
+      ],
       "tags": [],
       "published": true
     },
@@ -404,7 +430,7 @@
       "category": "Award",
       "date": "Jul 2024",
       "summary": "I represented the School of ICT in badminton at Ngee Ann Polytechnic’s Inter-School Games.",
-      "description": "I also played in the polytechnic’s recreational badminton club.",
+      "description": "We took bronze in the inter-school competition. I continued playing through the recreational club, where weekly practice became a regular part of my polytechnic routine.",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -412,7 +438,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-bronze.webp"
+      ],
       "tags": [
         "Badminton"
       ],
@@ -432,7 +460,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-club.webp"
+      ],
       "tags": [
         "Ngee Ann Polytechnic",
         "Sport"
@@ -445,7 +475,7 @@
       "category": "Community",
       "date": "2020 – 2023",
       "summary": "As a member of Whitley Secondary School’s badminton CCA, I helped the committee organise our open-house booth.",
-      "description": "I coordinated booth logistics, set up promotional materials and spoke to prospective students about training and joining the club.",
+      "description": "I helped plan the booth, set up promotional materials and spoke with prospective students about training. Years before I gave technical briefings, this was a chance to practise explaining something I cared about to people trying it for the first time.",
       "link": "",
       "repo": "",
       "slideTitles": "",
@@ -453,7 +483,9 @@
       "checks": "",
       "takeaway": "",
       "notes": "",
-      "images": [],
+      "images": [
+        "/assets/highlight-whitley.webp"
+      ],
       "tags": [
         "Whitley Secondary School",
         "Student outreach"

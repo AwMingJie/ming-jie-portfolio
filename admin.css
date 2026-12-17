@@ -309,3 +309,12 @@ fieldset h3 + .helper { margin-top: -10px; }
   .editor-actions .check { width: 100%; }
   .row-actions .icon-btn { width: 36px; }
 }
+
+@media (max-width:380px) {
+  .bar .wrap, .bar nav { gap: 8px; }
+  .bar .brand img { display: none; }
+  .bar .brand span { margin: 0; }
+  #logout { padding-left: 8px; }
+  .filters { flex-direction: column; align-items: stretch; }
+  .filters select { width: 100%; }
+}
