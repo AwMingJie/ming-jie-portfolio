@@ -18,6 +18,10 @@ function themeButton(container) {
   const icon = element('span','night-icon');
   icon.setAttribute('aria-hidden','true');
   const label = element('span','','Night mode');
+  if(container.closest('.hero')){
+    label.className='sr-only';
+    toggle.title='Toggle night mode';
+  }
   toggle.append(icon,label);
   const sync = () => toggle.setAttribute('aria-pressed', String(root.hasAttribute('data-night')));
   toggle.onclick = () => {
@@ -26,7 +30,7 @@ function themeButton(container) {
     try { localStorage.setItem(preference,night?'yes':'no'); } catch {}
   };
   sync();
-  container.append(toggle);
+  container.insertBefore(toggle,container.querySelector('.overview-open'));
 }
 
 function albumStack() {
@@ -139,14 +143,20 @@ function timeline() {
   let current=-1;
   function update() {
     const pinned=stage.parentElement.classList.contains('pinned');
+    if(pinned && meter.dataset.blend){
+      const [i,u,next]=meter.dataset.blend.split(':').map(Number);
+      const a=palette[i%palette.length],b=palette[next%palette.length];
+      document.body.style.setProperty('--moment-tint','color-mix(in srgb,'+a+' '+(100-u*100)+'%,'+b+')');
+    }
     const active = pinned ? scenes.findIndex(el=>!el.inert) :
       scenes.findIndex(el=>el.getBoundingClientRect().bottom>innerHeight*.45);
-    if (active<0 || current===active) return;
+    if(active<0)return;
+    if(!pinned)document.body.style.setProperty('--moment-tint',palette[active%palette.length]);
+    if(current===active)return;
     current=active;
-    document.body.style.setProperty('--moment-tint',palette[active%palette.length]);
     meter.setAttribute('aria-valuetext','Milestone '+(active+1)+' of '+scenes.length);
   }
-  new MutationObserver(update).observe(meter,{attributes:true,attributeFilter:['value']});
+  new MutationObserver(update).observe(meter,{attributes:true,attributeFilter:['value','data-blend']});
   update();
 }
 

@@ -19,7 +19,7 @@
 }
 [data-night] .brand img { background:#fcf9ed; border-radius:50%; }
 [data-night] :is(.section-content,.bio,.moment-text,.journey-years) { color:#d1d7ea; }
-[data-night] :is(.filters button[aria-pressed=true],.resume-link:hover,.empty-state button:hover) { color:var(--paper); }
+[data-night] :is(.resume-link:hover,.empty-state button:hover) { color:var(--paper); }
 [data-night] .album-bar button { background:#28324a; }
 [data-night] .timeline-link { background:#345af4; }
 [data-night] .desk-motion { mix-blend-mode:normal; }
@@ -39,6 +39,8 @@
   font-weight:600;
 }
 .night-switch:hover { color:var(--blue); border-color:currentColor; }
+.hero .night-switch { justify-content:center; width:44px; height:44px; padding:0; border:0; }
+.hero .night-icon { width:1.32rem; height:1.32rem; }
 @media(max-width:365px) {
   .hero .socials { gap:.65rem; }
   .hero .night-switch { padding-inline:.6rem; }
@@ -51,7 +53,7 @@
 [data-night] .timeline-page { background:color-mix(in srgb, var(--moment-tint,#fff) 8%,var(--paper)); }
 .journey-nav progress { height:3px; }
 @media(prefers-reduced-motion:no-preference) {
-  .timeline-page { transition:background-color .8s ease; }
+  .timeline-page:not(:has(.journey.pinned)) { transition:background-color .8s ease; }
   :root { transition:color .32s, background-color .32s; }
 }
 

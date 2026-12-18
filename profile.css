@@ -1,7 +1,10 @@
 .overview-open, .overview-label, .badge-action, .skill-matches a, .log-estimate summary {
   color:var(--blue); font-size:.96rem; font-weight:660;
 }
-.overview-open { margin-top:.75rem; padding:.5rem 0; }
+.overview-open { padding:.5rem 0; min-height:44px; }
+.hero .socials { gap:.25rem .55rem; }
+.hero .socials a { width:44px; height:44px; }
+@media(max-width:410px) { .hero .overview-open { flex-basis:100%; text-align:left; padding-left:.55rem; } }
 .overview-open:hover, .skill-matches a:hover, .overview-links a:hover { text-decoration:underline; }
 html:has(.overview-dialog[open]) { overflow:hidden; }
 .overview-dialog {
@@ -40,6 +43,16 @@ html:has(.overview-dialog[open]) { overflow:hidden; }
   .curated .work-card:nth-child(n+2):nth-child(-n+3) { grid-column:span 1; }
 }
 .project-record { max-width:min(88%,42rem); margin:2.7rem auto; text-align:left; color:#202126; }
+.work-toggle {
+  display:flex; align-items:center; justify-content:center; gap:.55rem;
+  margin:clamp(1.7rem,4vw,3rem) auto 0; min-height:46px; padding:.65rem 1.24rem;
+  font-size:.96rem; font-weight:650; letter-spacing:-.015em; border-radius:2rem;
+  color:var(--blue); background:color-mix(in srgb,var(--blue) 7%,transparent);
+  transition:background .2s;
+}
+.work-toggle:hover { background:color-mix(in srgb,var(--blue) 13%,transparent); }
+.work-toggle svg { width:1rem; height:1rem; transform:rotate(90deg); }
+.work-toggle[aria-expanded=true] svg { transform:rotate(-90deg); }
 .project-record h3 { font-size:1.45rem; letter-spacing:-.04em; }
 .project-record dl { display:grid; grid-template-columns:42% 1fr; line-height:1.4; }
 .project-record dt, .project-record dd { margin:0; padding:.85rem 0; border-top:1px solid #aaa5; }

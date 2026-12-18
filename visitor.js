@@ -1,6 +1,8 @@
 import * as reader from './content.js';
 import { enhanceProfile } from './profile.js';
+import { discovery } from './discover.js';
 import { storyReader, timelineArt } from './story.js';
+import { preparePrint, projection, handoff, timelineClock } from './reels.js';
 
 (function () {
   'use strict';
@@ -26,6 +28,7 @@ import { storyReader, timelineArt } from './story.js';
   };
 
   let entries = [];
+  let toolsForEntry;
   let galleryImages = [];
   let photoIndex = 0;
 
@@ -201,10 +204,7 @@ import { storyReader, timelineArt } from './story.js';
     open.type = 'button';
     open.setAttribute('aria-haspopup', 'dialog');
     open.setAttribute('aria-label', `View ${entry.title}`);
-    open.addEventListener('click', () => {
-      history.pushState({ fromPortfolio: true }, '', route(entry));
-      openDetail(entry);
-    });
+    open.addEventListener('click', () => visit(entry));
 
     const image = node('span', 'card-image');
     const cover = store.assetUrl(entry.images?.[0] || '');
@@ -385,6 +385,7 @@ import { storyReader, timelineArt } from './story.js';
     const journey = node('div','journey');
     const stage = node('div','journey-stage');
     const art = timelineArt();
+    const drawReel = projection(schedule);
     journey.append(stage);
     for (const [i, item] of items.entries()) {
       const year = yearOf(item);
@@ -422,7 +423,9 @@ import { storyReader, timelineArt } from './story.js';
       panel.append(copy,slot);
       scene.append(panel);
       stage.append(scene);
-      scenes.push({ scene, panel, copy, print, marker, year, slot, photo, id:item.id });
+      const milestone={scene,panel,copy,print,marker,year,slot,photo,id:item.id,images:item.images};
+      preparePrint(milestone,store.assetUrl);
+      scenes.push(milestone);
     }
     const end = node('a','journey-end','Explore my work');
     end.href = './index.html#work';
@@ -447,15 +450,17 @@ import { storyReader, timelineArt } from './story.js';
       intro.append(start);
     }
     // A single pinned stage keeps both frames in the same perspective.
-    // Every pose comes from scroll distance, including when scrolling backwards.
+    // Scroll selects the scene and the clock controls the transition.
     const compact = matchMedia('(max-width:760px) and (orientation:portrait)');
     const clamp = x => Math.min(1,Math.max(0,x));
     function ease(x) {
       const p = clamp(x);
       return p*p*(3 - 2*p);
     }
-    let frame, active, step, motion;
+    let frame, active, step, motion, tick;
     function layout() {
+      if(frame)cancelAnimationFrame(frame);
+      const wasPinned=motion;
       // Measure in the pinned layout so static reading margins do not count as content.
       journey.classList.add('pinned');
       const available = stage.clientHeight;
@@ -464,14 +469,15 @@ import { storyReader, timelineArt } from './story.js';
       scenes.forEach(({slot,photo},i) => {
         const portrait = photo.src.includes('govware');
         const height = compact.matches ? room[i] : available - 36;
-        const width = (height - 60) * (portrait ? .75 : 1.48) + 20;
+        const width = (height - 60) * (portrait ? .75 : scenes[i].reel ? 4/3 : 1.48) + 20;
         slot.style.maxWidth = Math.max(140,width) + 'px';
       });
       motion = (!reduced.matches || optIn) && scenes.every(({panel}) => panel.offsetHeight <= available);
+      if(!tick || wasPinned!==motion)tick=timelineClock(scenes.length);
       journey.classList.toggle('pinned',motion);
       if (!motion) for (const {slot} of scenes) slot.style.maxWidth = '';
       step = Math.round(available * 1.12);
-      journey.style.height = motion ? (stage.offsetHeight + step * Math.max(0, scenes.length - .62)) + 'px' : '';
+      journey.style.height = motion ? (stage.offsetHeight + step * Math.max(0, scenes.length - .32)) + 'px' : '';
       scenes.forEach(({scene,marker,copy,print},i) => {
         if (marker) {
           marker.style.top = motion ? i * step + 'px' : '';
@@ -485,51 +491,63 @@ import { storyReader, timelineArt } from './story.js';
       });
       paint();
     }
-    function pose(item, delta) {
-      const {scene,copy,print} = item;
-      const away = Math.abs(delta);
-      const hidden = away >= 1;
-      if (hidden && scene.style.visibility === 'hidden') return;
-      scene.style.visibility = hidden ? 'hidden' : 'visible';
-      if (scene.inert !== (away > .5)) scene.inert = away > .5;
-      if (hidden) return;
-      const leaving = delta >= 0;
-      const slide = ease((away - .12) / .76);
-      const fade = leaving ? ease((away - .16) / .32) : ease((away - .18) / .42);
-      scene.style.zIndex = leaving ? '2' : '1';
-      copy.style.opacity = 1 - fade;
-      copy.style.transform = 'translate3d(0,' + (leaving ? -48 : 42) * fade + 'px,0)';
-      // Close around the bottom edge, bank sideways and arc down over the next print.
-      const fold = leaving ? ease((away - .30)/.48) : 0;
-      const turn = leaving ? ease((away - .32)/.56) : 0;
-      const x = leaving ? -10*Math.sin(turn*Math.PI) - 8*turn : -6*slide;
-      const y = leaving ? 92*turn*turn - 7*Math.sin(turn*Math.PI) : 32*slide;
-      const scale = leaving ? 1 - .23*turn : 1 - .32*slide;
-      const roll = leaving ? 98*turn : -24*slide;
-      const tilt = leaving ? 78*fold : 26*slide;
-      print.style.opacity = 1 - (leaving ? ease((away-.55)/.31) : ease((away-.48)/.38));
-      print.style.transform = 'perspective(1400px) translate3d(' + x + '%,' + y +
-        '%,0) rotateZ(' + roll + 'deg) rotateY(' + (leaving ? 24*turn : -12*slide) +
-        'deg) rotateX(' + tilt + 'deg) scale(' + scale + ')';
+    function pose(item,delta,cut,selected,introSlide){
+      const {scene,copy,print}=item;
+      const hidden=Math.abs(delta)>=1;
+      if(hidden && scene.style.visibility==='hidden')return;
+      scene.style.visibility=hidden?'hidden':'visible';
+      if(scene.inert===selected)scene.inert=!selected;
+      if(hidden)return;
+      const incoming=delta<0;
+      const p=incoming?delta+1:delta;
+      const trackEntry=cut.kind==='track' && !compact.matches;
+      const fade=introSlide || (incoming
+        ? 1-ease((p-(trackEntry ? .76 : compact.matches ? .67 : .52))/(trackEntry ? .20 : compact.matches ? .22 : .32))
+        : ease((p-.205)/.29));
+      scene.style.zIndex=incoming?'1':'2';
+      copy.style.opacity=1-fade;
+      copy.style.transform='translateY('+((incoming||introSlide?32:-38)*fade)+'px)';
+      copy.style.visibility=fade>.99?'hidden':'inherit';
+      // As the model rises the empty mount tilts away. Its successor follows
+      // the same orbit, with the incoming still already visible behind the model.
+      const fold=ease((p-.23)/.39);
+      const x=incoming ? cut.inX*(trackEntry ? .68 : 1) : cut.outX*.5;
+      const y=introSlide?introSlide*29:incoming?cut.inY:fold*22;
+      const roll=incoming?cut.inRoll:(cut.kind==='track'?6:-10)*fold;
+      const tilt=incoming?-18*(1-cut.pass):fold*53;
+      const scale=introSlide?1-.2*introSlide:incoming?cut.inScale:1-.19*fold;
+      const fallback=item.reel && !incoming && !item.slot.querySelector('.reel-screen');
+      print.style.opacity=incoming ? cut.reveal : fallback ? 1-ease((p-.49)/.27) : 1-ease((p-.30)/.30);
+      print.style.clipPath=incoming&&cut.iris<1?'circle('+(cut.iris*84)+'% at 43% 51%)':'';
+      print.style.transform='perspective(1400px) translate3d('+x+'%,'+y+'%,0) rotateZ('+roll+
+        'deg) rotateY('+(incoming?roll*.6:fold*14)+'deg) rotateX('+tilt+'deg) scale('+scale+')';
     }
-    function paint() {
+    function paint(now=performance.now()) {
       frame = 0;
       const top = journey.getBoundingClientRect().top;
       const offset = bar.offsetHeight - top;
-      const position = Math.max(0,Math.min(scenes.length-.001, offset/step));
+      const target = Math.max(0,Math.min(scenes.length-.32, offset/step));
       let year;
       if (motion) {
         const start = ease(1 + offset / (innerHeight * .65));
         intro.style.opacity = 1 - ease((scrollY - 10) / Math.max(1,intro.offsetHeight*.85));
-        year = scenes[Math.min(scenes.length-1,Math.round(position))]?.year;
-        const index = Math.floor(position);
-        const last = index === scenes.length - 1;
-        art(scenes[index], last ? (position-index)*1.95 : position-index);
+        const {index,next,p,moving}=tick(target,now);
+        if(moving)schedule();
+        const selected=next!==null && p>=.5 ? next : index;
+        year=scenes[selected]?.year;
+        const last=index===scenes.length-1;
+        const cut=handoff(scenes[index]?.id,scenes[next]?.id,last?0:p,compact.matches);
+        const progress=last?p*.78:p;
+        art(scenes[index],progress,last);
+        drawReel(scenes,index,progress,last,cut,next);
+        meter.dataset.blend=[index,cut.pass.toFixed(3),next??index].join(':');
         for (const [i,item] of scenes.entries()) {
-          pose(item,i === 0 && offset < 0 ? -.46*(1-start) : last && i === index ? 0 : position-i);
+          const delta=i===index ? (last?0:p) : i===next ? p-1 : 2;
+          pose(item,delta,cut,i===selected,i===0&&offset<0?1-start:0);
         }
       } else {
         art(null,0);
+        drawReel(scenes,-1,0,false);
         intro.style.opacity = '';
         for (const item of scenes) {
           if (item.scene.getBoundingClientRect().top < innerHeight*.55) year = item.year;
@@ -561,18 +579,60 @@ import { storyReader, timelineArt } from './story.js';
 
   function renderCollection(filters, container, items) {
     const news = container === $('.highlight-list');
+    const featuredCount = 3;
+    let moreWork;
+    if (!news && items.length > featuredCount) {
+      moreWork = node('button','work-toggle');
+      moreWork.type = 'button';
+      container.id = 'work-cards';
+      moreWork.setAttribute('aria-controls',container.id);
+      moreWork.onclick = () => {
+        const expand = moreWork.getAttribute('aria-expanded') !== 'true';
+        chooseCategory(expand ? '' : 'featured');
+        const target = expand ? container.children[featuredCount].querySelector('.card-open') : moreWork;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'nearest',behavior:'instant'});
+      };
+      container.after(moreWork);
+    }
+    const limit = 4;
+    let toggle;
+    function setExpanded(expanded) {
+      const cards = [...container.children];
+      for (const card of cards.slice(limit)) card.hidden = !expanded;
+      toggle.hidden = cards.length <= limit;
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.textContent = expanded ? 'Show fewer highlights' : `Show all ${cards.length} highlights`;
+    }
     function selectCategory(category) {
-      for (const button of filters.children) {
-        button.setAttribute('aria-pressed', String(button.value === category));
+      const featured = category === 'featured';
+      const visible = featured ? items.slice(0,featuredCount) : items.filter(entry => !category || entry.category === category);
+      if (moreWork) {
+        moreWork.hidden = !!category && !featured;
+        moreWork.setAttribute('aria-expanded',String(!featured));
+        moreWork.replaceChildren(featured ? 'View all work (' + items.length + ')' : 'Show featured only',icon('next'));
       }
-      const visible = items.filter(entry => !category || entry.category === category);
       if (news) renderAlbum(visible);
       container.replaceChildren(...visible.map(workCard));
+      if (news) setExpanded(false);
     }
     const categories = Object.keys(categoryNames).filter(key =>
       items.some(entry => entry.category === key)
     );
     if (news) {
+      container.id = 'highlight-list';
+      toggle = node('button', 'highlight-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-controls', container.id);
+      toggle.addEventListener('click', () => {
+        const expand = toggle.getAttribute('aria-expanded') !== 'true';
+        setExpanded(expand);
+        // Follow the first revealed story rather than skipping to the end.
+        const target = expand ? container.children[limit].querySelector('.card-open') : toggle;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      });
+      container.after(toggle);
       $('.timeline-link').hidden = !entries.some(yearOf);
       const covers = items.filter(item => item.category === 'Event' && item.images.length).slice(0,2);
       $('.timeline-stack').replaceChildren(...covers.map(item => {
@@ -582,16 +642,89 @@ import { storyReader, timelineArt } from './story.js';
         return img;
       }));
     }
-    filters.hidden = categories.length < 2;
+    const hasFeatured = !news && items.length > featuredCount;
+    filters.hidden = !hasFeatured && categories.length < 2;
     filters.replaceChildren();
-    for (const category of ['', ...categories]) {
-      const button = node('button', '', categoryNames[category] || category || 'All');
-      button.type = 'button';
-      button.value = category;
-      button.addEventListener('click', () => selectCategory(category));
-      filters.append(button);
+    const picker = node('button', 'category-picker');
+    const label = node('span');
+    const list = node('div', 'category-menu');
+    list.hidden = true;
+    list.id = news ? 'highlight-categories' : 'work-categories';
+    list.setAttribute('role', 'menu');
+    list.setAttribute('aria-label', filters.getAttribute('aria-label'));
+    picker.type = 'button';
+    picker.setAttribute('aria-haspopup', 'menu');
+    picker.setAttribute('aria-controls', list.id);
+    picker.setAttribute('aria-expanded', 'false');
+    picker.append(label, icon('next'));
+    filters.append(picker, list);
+
+    const choices = hasFeatured ? ['featured', '', ...categories] : ['', ...categories];
+    const names = { ...categoryNames, featured: 'Featured', '': news ? 'All highlights' : 'All work' };
+    const options = choices.map(category => {
+      const option = node('button', 'category-option');
+      option.type = 'button';
+      option.tabIndex = -1;
+      option.value = category;
+      option.setAttribute('role', 'menuitemradio');
+      const count = category === 'featured' ? featuredCount
+        : category ? items.filter(item => item.category === category).length : items.length;
+      option.append(icon('check'), node('span', '', names[category]), node('small', '', String(count)));
+      option.onclick = () => {
+        dismiss(true);
+        chooseCategory(category);
+      };
+      list.append(option);
+      return option;
+    });
+    function chooseCategory(category) {
+      label.textContent = names[category];
+      for (const option of options) option.setAttribute('aria-checked', String(option.value === category));
+      selectCategory(category);
     }
-    selectCategory('');
+    function dismiss(restore) {
+      list.hidden = true;
+      picker.setAttribute('aria-expanded', 'false');
+      if (restore) picker.focus({ preventScroll: true });
+    }
+    function positionMenu() {
+      if (list.hidden) return;
+      const { top, bottom } = picker.getBoundingClientRect();
+      const below = window.innerHeight - bottom;
+      const above = below < list.scrollHeight + 24 && top > below;
+      list.classList.toggle('above', above);
+      list.style.maxHeight = Math.max(100, (above ? top : below) - 24) + 'px';
+    }
+    function showMenu(option) {
+      list.hidden = false;
+      picker.setAttribute('aria-expanded', 'true');
+      positionMenu();
+      option.focus({ preventScroll: true });
+      list.scrollTop = option.offsetTop - (list.clientHeight - option.offsetHeight) / 2;
+    }
+    picker.onclick = () => list.hidden ? showMenu(list.querySelector('[aria-checked=true]')) : dismiss(true);
+    filters.onkeydown = event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const index = options.indexOf(event.target);
+      const last = options.length - 1;
+      switch (event.key) {
+        case 'ArrowDown': showMenu(options[index === last ? 0 : index + 1]); break;
+        case 'ArrowUp': showMenu(options[index <= 0 ? last : index - 1]); break;
+        case 'Home': showMenu(options[0]); break;
+        case 'End': showMenu(options[last]); break;
+        case 'Escape': if (list.hidden) return; dismiss(true); break;
+        case 'Tab': if (!list.hidden) dismiss(true); return;
+        default: return;
+      }
+      event.preventDefault();
+    };
+    function dismissOutside(event) {
+      if (!list.hidden && !filters.contains(event.target)) dismiss(false);
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
+    window.addEventListener('resize', positionMenu);
+    chooseCategory(choices[0]);
   }
 
   function renderWork() {
@@ -650,7 +783,7 @@ import { storyReader, timelineArt } from './story.js';
     touch = null;
   });
   detail.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || galleryImages.length < 2) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || galleryImages.length < 2 || event.target.closest('input,textarea,select,[contenteditable]')) return;
     if (event.key === 'ArrowLeft') stepPhoto(-1);
     if (event.key === 'ArrowRight') stepPhoto(1);
   });
@@ -690,6 +823,11 @@ import { storyReader, timelineArt } from './story.js';
     galleryPlayer.sync();
   });
 
+  function visit(entry) {
+    history.pushState({ fromPortfolio: true }, '', route(entry));
+    openDetail(entry);
+  }
+
   function openDetail(entry, initialPhoto = 0) {
     const meta = $('.detail .card-meta');
     meta.replaceChildren(...(entry ? metadata(entry) : []));
@@ -709,6 +847,7 @@ import { storyReader, timelineArt } from './story.js';
     const repo = store.assetUrl(entry?.repo || '');
     if (url) links.append(externalLink(url, entry.category === 'Project' ? 'Visit project' : 'Learn more'));
     if (repo) links.append(externalLink(repo, 'Source code', 'github'));
+    if (entry) toolsForEntry?.(entry,links);
     links.hidden = !links.childElementCount;
 
     const images = (entry?.images || []).map(path => store.assetUrl(path)).filter(Boolean);
@@ -775,6 +914,7 @@ import { storyReader, timelineArt } from './story.js';
       renderProfile(data.profile);
       renderWork();
       enhanceProfile(data);
+      toolsForEntry = discovery(entries, node, icon, visit, store.assetUrl);
       trackSections();
       window.addEventListener('hashchange', followRoute);
       followRoute();

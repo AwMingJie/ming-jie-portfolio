@@ -60,11 +60,11 @@ function evidenceFor(entry) {
 
 function featureWork(entries) {
   const grid = $('.work-grid');
-  const featured = ['homelab','lta','revenue-radar'];
+  const featured = entries.slice(0,3).map(item=>item.id);
   function decorate() {
     const cards = [...grid.children];
     // Filtering or changing the published order must not reorder keyboard focus.
-    grid.classList.toggle('curated', featured.every((id,i) => cards[i]?.dataset.entryId === id));
+    grid.classList.toggle('curated', cards.length===1 || (featured.length===3 && featured.every((id,i) => cards[i]?.dataset.entryId === id)));
   }
   decorate();
   new MutationObserver(decorate).observe(grid,{childList:true});
@@ -90,7 +90,7 @@ function featureWork(entries) {
 function snapshot(profile,work) {
   const trigger = action('Recruiter overview ↗','overview-open');
   trigger.setAttribute('aria-haspopup','dialog');
-  $('.hero-copy').append(trigger);
+  $('.hero .socials').append(trigger);
   const dialog = el('dialog','overview-dialog');
   dialog.setAttribute('aria-labelledby','overview-title');
   const close = action('Close ×','overview-close');
